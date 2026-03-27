@@ -1,4 +1,4 @@
-<h1 align="center">te-docs</h1>
+<h1 align="center">pbi-search</h1>
 
 <p align="center">
   A CLI for searching and fetching Power BI and tabular modeling documentation as markdown
@@ -17,7 +17,7 @@
 ## Installation
 
 ```bash
-cargo install te-docs-cli
+cargo install pbi-search
 ```
 
 Prebuilt binaries for macOS and Linux are available on the [Releases](../../releases) page.
@@ -28,13 +28,13 @@ Prebuilt binaries for macOS and Linux are available on the [Releases](../../rele
 
 ```bash
 # Sync the local manifest cache (required before first search)
-te-docs sync
+pbi-search sync
 
 # Search everything
-te-docs search "calculated columns"
+pbi-search search "calculated columns"
 
 # Fetch any doc as markdown
-te-docs fetch https://dax.guide/calculate/
+pbi-search fetch https://dax.guide/calculate/
 ```
 
 ---
@@ -59,7 +59,7 @@ All commands return **markdown** by default. Add `--json` for structured output.
 ### `search`
 
 ```
-te-docs search <QUERY> [--source <ID>]... [--json] [--excerpts] [--limit <N>] [--quiet]
+pbi-search search <QUERY> [--source <ID>]... [--json] [--excerpts] [--limit <N>] [--quiet]
 ```
 
 | Flag | Description |
@@ -72,33 +72,33 @@ te-docs search <QUERY> [--source <ID>]... [--json] [--excerpts] [--limit <N>] [-
 
 ```bash
 # All sources
-te-docs search "row context vs filter context"
+pbi-search search "row context vs filter context"
 
 # Tabular Editor docs
-te-docs search "creating measures" --source te-docs
-te-docs search "BPA rules" --source te-docs --excerpts
+pbi-search search "creating measures" --source te-docs
+pbi-search search "BPA rules" --source te-docs --excerpts
 
 # DAX function reference
-te-docs search "CALCULATE" --source dax-guide
-te-docs search "iterator functions" --source dax-guide --excerpts
+pbi-search search "CALCULATE" --source dax-guide
+pbi-search search "iterator functions" --source dax-guide --excerpts
 
 # Microsoft Learn — Power BI and Fabric (live, no sync needed)
-te-docs search "row level security" --source ms-learn
-te-docs search "DirectLake" --source ms-learn --json
+pbi-search search "row level security" --source ms-learn
+pbi-search search "DirectLake" --source ms-learn --json
 
 # SQLBI articles
-te-docs search "calculated column performance" --source sqlbi
-te-docs search "DAX query plans" --source sqlbi --excerpts
+pbi-search search "calculated column performance" --source sqlbi
+pbi-search search "DAX query plans" --source sqlbi --excerpts
 
 # Tabular Editor blog
-te-docs search "semantic model" --source te-blog
+pbi-search search "semantic model" --source te-blog
 
 # Data Goblins
-te-docs search "calculation groups" --source data-goblins
+pbi-search search "calculation groups" --source data-goblins
 
 # Multiple sources
-te-docs search "measures vs columns" --source te-docs --source dax-guide --json
-te-docs search "DAX" --json --quiet | jq '.results[0].url'
+pbi-search search "measures vs columns" --source te-docs --source dax-guide --json
+pbi-search search "DAX" --json --quiet | jq '.results[0].url'
 ```
 
 ---
@@ -106,7 +106,7 @@ te-docs search "DAX" --json --quiet | jq '.results[0].url'
 ### `fetch`
 
 ```
-te-docs fetch <URL-OR-PATH> [--section <HEADING>] [--max-chars <N>] [--json]
+pbi-search fetch <URL-OR-PATH> [--section <HEADING>] [--max-chars <N>] [--json]
 ```
 
 Fetches a document and returns it as markdown. Source is auto-detected from the URL. GitHub blob URLs are normalised to raw automatically.
@@ -119,30 +119,30 @@ Fetches a document and returns it as markdown. Source is auto-detected from the 
 
 ```bash
 # Tabular Editor docs — bare path or full URL
-te-docs fetch features/creating-measures
-te-docs fetch https://docs.tabulareditor.com/features/creating-measures
-te-docs fetch features/kb/DAX0001 --section "How to fix"
+pbi-search fetch features/creating-measures
+pbi-search fetch https://docs.tabulareditor.com/features/creating-measures
+pbi-search fetch features/kb/DAX0001 --section "How to fix"
 
 # DAX.guide function pages
-te-docs fetch https://dax.guide/calculate/
-te-docs fetch https://dax.guide/sumx/ --max-chars 3000
+pbi-search fetch https://dax.guide/calculate/
+pbi-search fetch https://dax.guide/sumx/ --max-chars 3000
 
 # SQLBI article
-te-docs fetch https://www.sqlbi.com/articles/understanding-dax-query-plans/
+pbi-search fetch https://www.sqlbi.com/articles/understanding-dax-query-plans/
 
 # Tabular Editor blog post
-te-docs fetch https://tabulareditor.com/blog/announcing-tabular-editor-3
+pbi-search fetch https://tabulareditor.com/blog/announcing-tabular-editor-3
 
 # Data Goblins post
-te-docs fetch https://data-goblins.com/power-bi/calculation-groups-basics
+pbi-search fetch https://data-goblins.com/power-bi/calculation-groups-basics
 
 # Microsoft Learn
-te-docs fetch https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-calculated-columns
-te-docs fetch https://learn.microsoft.com/en-us/fabric/data-warehouse/intro --max-chars 5000
+pbi-search fetch https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-calculated-columns
+pbi-search fetch https://learn.microsoft.com/en-us/fabric/data-warehouse/intro --max-chars 5000
 
 # JSON output for agents
-te-docs fetch https://dax.guide/calculate/ --json
-te-docs fetch features/creating-measures --json | jq '.content'
+pbi-search fetch https://dax.guide/calculate/ --json
+pbi-search fetch features/creating-measures --json | jq '.content'
 ```
 
 ---
@@ -150,15 +150,15 @@ te-docs fetch features/creating-measures --json | jq '.content'
 ### `sync`
 
 ```
-te-docs sync [--source <ID>]...
+pbi-search sync [--source <ID>]...
 ```
 
 Refreshes the local manifest cache. Idempotent. `ms-learn` is remote-only and cannot be synced.
 
 ```bash
-te-docs sync                                        # all sources
-te-docs sync --source te-docs
-te-docs sync --source dax-guide --source sqlbi
+pbi-search sync                                        # all sources
+pbi-search sync --source te-docs
+pbi-search sync --source dax-guide --source sqlbi
 ```
 
 ---
@@ -166,22 +166,22 @@ te-docs sync --source dax-guide --source sqlbi
 ### `sources`
 
 ```
-te-docs sources [--json]
+pbi-search sources [--json]
 ```
 
 Lists all sources with sync status and entry counts.
 
 ```bash
-te-docs sources
-te-docs sources --json
-te-docs sources --json | jq '.[] | select(.stale) | .id'
+pbi-search sources
+pbi-search sources --json
+pbi-search sources --json | jq '.[] | select(.stale) | .id'
 ```
 
 ---
 
 ## Configuration
 
-Config file: `~/Library/Application Support/te-docs/config.json` (macOS) · `~/.config/te-docs/config.json` (Linux)
+Config file: `~/Library/Application Support/pbi-search/config.json` (macOS) · `~/.config/pbi-search/config.json` (Linux)
 
 Override location via env: `TE_DOCS_CONFIG_DIR=/path/to/dir`
 
@@ -220,7 +220,7 @@ All commands support `--json`. The `--quiet` flag suppresses progress on stderr.
       "_score": 0.92
     }
   ],
-  "warnings": ["sqlbi: manifest is 9 days old — run 'te-docs sync --source sqlbi'"]
+  "warnings": ["sqlbi: manifest is 9 days old — run 'pbi-search sync --source sqlbi'"]
 }
 ```
 

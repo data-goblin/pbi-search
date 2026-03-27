@@ -74,12 +74,12 @@ fn default_sources() -> Vec<String> {
 
 
 pub fn config_dir() -> PathBuf {
-    if let Ok(val) = std::env::var("TE_DOCS_CONFIG_DIR") {
+    if let Ok(val) = std::env::var("PBI_SEARCH_CONFIG_DIR") {
         return PathBuf::from(val);
     }
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("te-docs")
+        .join("pbi-search")
 }
 
 fn manifests_dir() -> PathBuf {

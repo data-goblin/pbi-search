@@ -44,7 +44,7 @@ pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
     if !has_any_manifest && !non_remote_ids.is_empty() {
         if args.json {
             let err = serde_json::json!({
-                "error": "No manifests found. Run 'te-docs sync' first.",
+                "error": "No manifests found. Run 'pbi-search sync' first.",
                 "results": [],
                 "warnings": []
             });
@@ -66,7 +66,7 @@ pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
             None => {
                 warnings.push(format!(
                     "{id}: unknown source ID. Valid IDs: te-docs, ms-learn, dax-guide, te-blog, sqlbi, data-goblins\n\
-                     Example: te-docs search \"measures\" --source te-docs"
+                     Example: pbi-search search \"measures\" --source te-docs"
                 ));
                 continue;
             }
@@ -91,7 +91,7 @@ pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
             Some(m) => m,
             None => {
                 warnings.push(format!(
-                    "{id}: manifest not found -- run 'te-docs sync --source {id}'"
+                    "{id}: manifest not found -- run 'pbi-search sync --source {id}'"
                 ));
                 continue;
             }
@@ -108,7 +108,7 @@ pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
                 .signed_duration_since(manifest.synced_at)
                 .num_days();
             warnings.push(format!(
-                "{id}: manifest is {age} days old -- run 'te-docs sync --source {id}'"
+                "{id}: manifest is {age} days old -- run 'pbi-search sync --source {id}'"
             ));
         }
 

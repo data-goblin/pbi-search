@@ -7,7 +7,7 @@ pub const SOURCE_IDS: &[&str] = &[
 
 #[derive(Parser)]
 #[command(
-    name = "te-docs",
+    name = "pbi-search",
     about = "Search and fetch Power BI / tabular modeling documentation",
     after_help = "\
 SOURCES
@@ -19,13 +19,13 @@ SOURCES
   data-goblins  Data Goblins Power BI posts
 
 EXAMPLES
-  te-docs search \"calculated columns\"
-  te-docs search \"row context\" --source te-docs --source dax-guide --json
-  te-docs fetch features/creating-measures
-  te-docs fetch https://dax.guide/calculate/
-  te-docs sync
-  te-docs sync --source te-docs --source dax-guide
-  te-docs sources --json"
+  pbi-search search \"calculated columns\"
+  pbi-search search \"row context\" --source te-docs --source dax-guide --json
+  pbi-search fetch features/creating-measures
+  pbi-search fetch https://dax.guide/calculate/
+  pbi-search sync
+  pbi-search sync --source te-docs --source dax-guide
+  pbi-search sources --json"
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -47,11 +47,11 @@ pub enum Commands {
     about = "Search across all sources (or a subset) and return ranked results",
     after_help = "\
 EXAMPLES
-  te-docs search \"calculated columns\"
-  te-docs search \"CALCULATE filter context\" --source dax-guide
-  te-docs search \"row level security\" --source ms-learn --source te-docs --json
-  te-docs search \"measures\" --limit 5 --excerpts
-  te-docs search \"DAX\" --json | jq '.[\"results\"][0][\"url\"]'"
+  pbi-search search \"calculated columns\"
+  pbi-search search \"CALCULATE filter context\" --source dax-guide
+  pbi-search search \"row level security\" --source ms-learn --source te-docs --json
+  pbi-search search \"measures\" --limit 5 --excerpts
+  pbi-search search \"DAX\" --json | jq '.[\"results\"][0][\"url\"]'"
 )]
 pub struct SearchArgs {
     /// Search query
@@ -90,12 +90,12 @@ ARGUMENTS
     - Any https:// URL from a supported source
 
 EXAMPLES
-  te-docs fetch features/creating-measures
-  te-docs fetch https://dax.guide/calculate/
-  te-docs fetch https://www.sqlbi.com/articles/understanding-dax-query-plans/
-  te-docs fetch https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-calculated-columns
-  te-docs fetch features/creating-measures --section \"Creating a measure\"
-  te-docs fetch https://dax.guide/calculate/ --max-chars 2000 --json"
+  pbi-search fetch features/creating-measures
+  pbi-search fetch https://dax.guide/calculate/
+  pbi-search fetch https://www.sqlbi.com/articles/understanding-dax-query-plans/
+  pbi-search fetch https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-calculated-columns
+  pbi-search fetch features/creating-measures --section \"Creating a measure\"
+  pbi-search fetch https://dax.guide/calculate/ --max-chars 2000 --json"
 )]
 pub struct FetchArgs {
     /// URL or te-docs bare path (e.g. features/creating-measures)
@@ -120,9 +120,9 @@ pub struct FetchArgs {
     about = "Sync (refresh) the local manifest cache for one or more sources",
     after_help = "\
 EXAMPLES
-  te-docs sync                                  # sync all sources
-  te-docs sync --source te-docs                 # sync only te-docs
-  te-docs sync --source te-docs --source dax-guide
+  pbi-search sync                                  # sync all sources
+  pbi-search sync --source te-docs                 # sync only te-docs
+  pbi-search sync --source te-docs --source dax-guide
 
 NOTES
   ms-learn is remote-only and cannot be synced (it is queried live on each search).
@@ -147,9 +147,9 @@ pub struct SyncArgs {
     about = "List all available sources with sync status and entry counts",
     after_help = "\
 EXAMPLES
-  te-docs sources
-  te-docs sources --json
-  te-docs sources --json | jq '.[] | select(.stale) | .id'"
+  pbi-search sources
+  pbi-search sources --json
+  pbi-search sources --json | jq '.[] | select(.stale) | .id'"
 )]
 pub struct SourcesArgs {
     /// Output JSON array of source objects

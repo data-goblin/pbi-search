@@ -83,12 +83,12 @@ jobs:
       - name: Package
         run: |
           cd target/${{ matrix.target }}/release
-          tar czf te-docs-${{ matrix.target }}.tar.gz te-docs
-          mv te-docs-${{ matrix.target }}.tar.gz ../../../
+          tar czf pbi-search-${{ matrix.target }}.tar.gz pbi-search
+          mv pbi-search-${{ matrix.target }}.tar.gz ../../../
       - uses: actions/upload-artifact@v4
         with:
-          name: te-docs-${{ matrix.target }}
-          path: te-docs-${{ matrix.target }}.tar.gz
+          name: pbi-search-${{ matrix.target }}
+          path: pbi-search-${{ matrix.target }}.tar.gz
 
   publish-release:
     name: Publish GitHub Release

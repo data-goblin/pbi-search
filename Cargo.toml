@@ -1,10 +1,10 @@
 [package]
-name = "te-docs-cli"
+name = "pbi-search"
 version = "0.1.0"
 edition = "2021"
 
 [[bin]]
-name = "te-docs"
+name = "pbi-search"
 path = "src/main.rs"
 
 [dependencies]

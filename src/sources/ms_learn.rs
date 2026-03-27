@@ -12,7 +12,7 @@ const FILTER_PATHS: &[&str] = &["/power-bi/", "/fabric/", "/analysis-services/"]
 
 
 fn endpoint() -> String {
-    std::env::var("TE_DOCS_MS_LEARN_ENDPOINT")
+    std::env::var("PBI_SEARCH_MS_LEARN_ENDPOINT")
         .unwrap_or_else(|_| MCP_ENDPOINT.to_string())
 }
 
@@ -118,7 +118,7 @@ async fn initialize_session(client: &HttpClient, ep: &str) -> Result<()> {
         "params": {
             "protocolVersion": "2024-11-05",
             "capabilities": {},
-            "clientInfo": { "name": "te-docs-cli", "version": env!("CARGO_PKG_VERSION") }
+            "clientInfo": { "name": "pbi-search", "version": env!("CARGO_PKG_VERSION") }
         }
     });
     let _ = client.post_json(ep, &body).await?;
@@ -384,11 +384,11 @@ mod tests {
             .mount(&mock_server)
             .await;
 
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri()); }
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri()); }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
         let result = source.fetch("https://learn.microsoft.com/power-bi/overview", client).await;
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT"); }
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT"); }
 
         let text = result.expect("fetch should succeed");
         assert!(!text.is_empty(), "returned text should not be empty");
@@ -418,11 +418,11 @@ mod tests {
             .mount(&mock_server)
             .await;
 
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri()); }
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri()); }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
         let entries = source.search("power bi overview", &client).await;
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT"); }
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT"); }
 
         let entries = entries.expect("search should succeed");
         assert_eq!(entries.len(), 3, "only /power-bi/ URLs should pass the filter");
@@ -471,11 +471,11 @@ mod tests {
             .mount(&mock_server)
             .await;
 
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri()); }
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri()); }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
         let entries = source.search("something obscure", &client).await;
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT"); }
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT"); }
 
         let entries = entries.expect("search should succeed");
         // Should have results from both calls, deduped; all must pass the filter.

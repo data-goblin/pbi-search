@@ -13,7 +13,7 @@ impl HttpClient {
         let inner = ClientBuilder::new()
             .timeout(Duration::from_secs(timeout_secs))
             .cookie_store(true)
-            .user_agent(concat!("te-docs-cli/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("pbi-search/", env!("CARGO_PKG_VERSION")))
             .build()?;
         Ok(Self { inner })
     }
