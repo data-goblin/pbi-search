@@ -25,6 +25,11 @@ indicatif = "0.17"
 termcolor = "1"
 rust-stemmers = "1"
 
+[features]
+# Run with: cargo test --features live_tests
+# Excluded from CI — hits real network endpoints.
+live_tests = []
+
 [dev-dependencies]
 wiremock = "0.6"
 assert_cmd = "2"

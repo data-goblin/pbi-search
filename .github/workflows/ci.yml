@@ -40,6 +40,19 @@ jobs:
       - name: cargo test
         run: cargo test --all-targets
 
+  live-tests:
+    name: Live integration tests
+    # Only runs on manual dispatch or schedule — NOT on every push (network-dependent, rate-limited)
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test (live)
+        run: cargo test --features live_tests --test live
+        timeout-minutes: 5
+
   release:
     name: Build release binary
     if: startsWith(github.ref, 'refs/tags/v')
