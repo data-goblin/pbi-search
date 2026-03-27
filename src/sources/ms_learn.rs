@@ -219,10 +219,11 @@ fn parse_search_results(content: &str, source_id: &str) -> Result<Vec<ManifestEn
 mod tests {
     use super::*;
     use std::sync::Mutex;
+    use serial_test::serial;
     use wiremock::{MockServer, Mock, ResponseTemplate};
     use wiremock::matchers::method;
 
-    /// Global mutex to serialise tests that mutate the endpoint env var.
+    /// Global mutex to serialise env var access within a single thread.
     static ENV_LOCK: Mutex<()> = Mutex::new(());
 
     // #region Pure unit tests
@@ -301,7 +302,7 @@ mod tests {
             last_modified: None,
         };
 
-        let entries = vec![
+        let entries = [
             make_entry("https://learn.microsoft.com/power-bi/overview"),
             make_entry("https://learn.microsoft.com/fabric/data-warehouse/intro"),
             make_entry("https://learn.microsoft.com/analysis-services/what-is"),
@@ -354,8 +355,8 @@ mod tests {
     }
 
     #[tokio::test]
+    #[serial]
     async fn test_fetch_with_mock_server() {
-        let _guard = ENV_LOCK.lock().unwrap();
         let mock_server = MockServer::start().await;
         Mock::given(method("POST"))
             .respond_with(
@@ -366,11 +367,11 @@ mod tests {
             .mount(&mock_server)
             .await;
 
-        std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri());
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri()); }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
         let result = source.fetch("https://learn.microsoft.com/power-bi/overview", client).await;
-        std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT");
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT"); }
 
         let text = result.expect("fetch should succeed");
         assert!(!text.is_empty(), "returned text should not be empty");
@@ -378,8 +379,8 @@ mod tests {
     }
 
     #[tokio::test]
+    #[serial]
     async fn test_search_filters_non_matching_urls() {
-        let _guard = ENV_LOCK.lock().unwrap();
         let mock_server = MockServer::start().await;
 
         // Return a mix of /power-bi/ and unrelated URLs (>=3 matching so no retry)
@@ -400,11 +401,11 @@ mod tests {
             .mount(&mock_server)
             .await;
 
-        std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri());
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri()); }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
         let entries = source.search("power bi overview", &client).await;
-        std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT");
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT"); }
 
         let entries = entries.expect("search should succeed");
         assert_eq!(entries.len(), 3, "only /power-bi/ URLs should pass the filter");
@@ -414,8 +415,8 @@ mod tests {
     }
 
     #[tokio::test]
+    #[serial]
     async fn test_search_retries_when_fewer_than_3_results() {
-        let _guard = ENV_LOCK.lock().unwrap();
         let mock_server = MockServer::start().await;
 
         // First call: only 1 matching result — triggers retry.
@@ -453,15 +454,15 @@ mod tests {
             .mount(&mock_server)
             .await;
 
-        std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri());
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("TE_DOCS_MS_LEARN_ENDPOINT", mock_server.uri()); }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
         let entries = source.search("something obscure", &client).await;
-        std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT");
+        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("TE_DOCS_MS_LEARN_ENDPOINT"); }
 
         let entries = entries.expect("search should succeed");
         // Should have results from both calls, deduped; all must pass the filter.
-        assert!(entries.len() >= 1, "should have at least one result");
+        assert!(!entries.is_empty(), "should have at least one result");
         assert!(entries.iter().all(|e|
             FILTER_PATHS.iter().any(|p| e.url.contains(p))
         ));
