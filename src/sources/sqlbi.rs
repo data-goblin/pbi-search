@@ -25,6 +25,10 @@ impl SqlbiSource {
     pub fn new() -> Self { Self }
 }
 
+impl Default for SqlbiSource {
+    fn default() -> Self { Self::new() }
+}
+
 //endregion
 
 

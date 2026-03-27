@@ -1,5 +1,6 @@
 use clap::{Parser, Subcommand, Args};
 
+#[allow(dead_code)]
 pub const SOURCE_IDS: &[&str] = &[
     "te-docs", "ms-learn", "dax-guide", "te-blog", "sqlbi", "data-goblins",
 ];

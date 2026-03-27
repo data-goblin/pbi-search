@@ -14,6 +14,7 @@ pub mod ms_learn;
 
 
 #[derive(Debug, Error)]
+#[allow(dead_code)]
 pub enum DocsError {
     #[error("network error for source '{source_id}': {message}")]
     Network { source_id: String, message: String },

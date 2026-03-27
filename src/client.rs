@@ -19,6 +19,7 @@ impl HttpClient {
         Ok(Self { inner })
     }
 
+    #[allow(dead_code)]
     pub async fn get(&self, url: &str) -> Result<Response> {
         Ok(self.inner.get(url).send().await?)
     }

@@ -26,6 +26,10 @@ impl TeDocsSource {
     pub fn new() -> Self { Self }
 }
 
+impl Default for TeDocsSource {
+    fn default() -> Self { Self::new() }
+}
+
 
 #[async_trait]
 impl Source for TeDocsSource {

@@ -17,6 +17,10 @@ impl TeBlogSource {
     pub fn new() -> Self { Self }
 }
 
+impl Default for TeBlogSource {
+    fn default() -> Self { Self::new() }
+}
+
 
 #[async_trait]
 impl Source for TeBlogSource {

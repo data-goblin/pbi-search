@@ -17,6 +17,10 @@ impl DaxGuideSource {
     pub fn new() -> Self { Self }
 }
 
+impl Default for DaxGuideSource {
+    fn default() -> Self { Self::new() }
+}
+
 
 #[async_trait]
 impl Source for DaxGuideSource {

@@ -23,6 +23,10 @@ impl MsLearnSource {
     pub fn new() -> Self { Self }
 }
 
+impl Default for MsLearnSource {
+    fn default() -> Self { Self::new() }
+}
+
 
 #[async_trait]
 impl Source for MsLearnSource {

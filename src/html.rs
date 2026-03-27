@@ -63,6 +63,7 @@ pub fn page_to_markdown(html: &str, source_id: &str) -> String {
 ///
 /// Returns an error if `selector` is not valid CSS. Falls back to converting
 /// the whole HTML string if the selector matches nothing.
+#[allow(dead_code)]
 pub fn extract_and_convert(html: &str, selector: &str) -> Result<String> {
     let document = Html::parse_document(html);
     let sel = Selector::parse(selector)

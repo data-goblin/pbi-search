@@ -25,6 +25,10 @@ impl DataGoblinsSource {
     pub fn new() -> Self { Self }
 }
 
+impl Default for DataGoblinsSource {
+    fn default() -> Self { Self::new() }
+}
+
 
 #[derive(Deserialize)]
 struct SquarespaceCollection {
