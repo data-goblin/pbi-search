@@ -52,7 +52,7 @@ pub async fn run(args: SearchArgs) -> Result<i32> {
             println!("{}", serde_json::to_string_pretty(&err)?);
             return Ok(1);
         }
-        eprintln!("First run -- syncing sources...");
+        if !args.quiet { eprintln!("First run — syncing sources..."); }
         crate::cmd::sync::run(crate::cli::SyncArgs {
             source: non_remote_ids.clone(),
         })
@@ -64,7 +64,10 @@ pub async fn run(args: SearchArgs) -> Result<i32> {
         let source = match all.iter().find(|s| s.id() == id.as_str()) {
             Some(s) => s,
             None => {
-                warnings.push(format!("{id}: unknown source"));
+                warnings.push(format!(
+                    "{id}: unknown source ID. Valid IDs: te-docs, ms-learn, dax-guide, te-blog, sqlbi, data-goblins\n\
+                     Example: te-docs search \"measures\" --source te-docs"
+                ));
                 continue;
             }
         };

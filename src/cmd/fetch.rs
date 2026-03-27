@@ -17,7 +17,13 @@ pub async fn run(args: FetchArgs) -> Result<i32> {
     let source = match find_source(&source_id) {
         Some(s) => s,
         None => {
-            eprintln!("Unknown source for URL: {}", args.url_or_path);
+            eprintln!(
+                "Error: could not detect source for '{}'\n\
+                 Supported URL patterns: docs.tabulareditor.com, dax.guide, sqlbi.com,\n\
+                 data-goblins.com, learn.microsoft.com, tabulareditor.com/blog, github.com\n\
+                 Example: te-docs fetch https://dax.guide/calculate/",
+                args.url_or_path
+            );
             return Ok(1);
         }
     };
