@@ -1,174 +1,250 @@
-# te-docs-cli
+<h1 align="center">te-docs</h1>
 
-A Rust CLI for searching and fetching Power BI / tabular modeling documentation across six sources. Designed for terminal use and agent integration.
+<p align="center">
+  A CLI for searching and fetching Power BI and tabular modeling documentation as markdown
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.1.0-blue" alt="Version">
+  <img src="https://img.shields.io/badge/language-Rust-orange" alt="Rust">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
+</p>
+
+> Searches across Tabular Editor docs, DAX.guide, SQLBI, Microsoft Learn (Power BI + Fabric), the TE blog, and Data Goblins. All output is clean markdown.
+
+---
 
 ## Installation
 
-### Via cargo
-
-```
+```bash
 cargo install te-docs-cli
 ```
 
-### Prebuilt binaries
-
-Prebuilt binaries for macOS (x86_64, aarch64), Linux (x86_64 GNU, x86_64 musl) are built on tagged releases — coming soon.
+Prebuilt binaries for macOS and Linux are available on the [Releases](../../releases) page.
 
 ---
 
 ## Quick start
 
 ```bash
-# Sync the local manifest cache (required before searching)
+# Sync the local manifest cache (required before first search)
 te-docs sync
 
-# Search across all default sources
+# Search everything
 te-docs search "calculated columns"
 
-# Restrict to specific sources
-te-docs search "CALCULATE" --source dax-guide --source te-docs
-
-# Fetch a document as markdown
-te-docs fetch features/creating-measures
+# Fetch any doc as markdown
 te-docs fetch https://dax.guide/calculate/
-
-# List all sources and their sync status
-te-docs sources
 ```
 
 ---
 
 ## Sources
 
-| ID | Name | Content | Access |
-|---|---|---|---|
-| `te-docs` | Tabular Editor Docs | GitHub markdown (TabularEditorDocs repo) | Public, no auth |
-| `ms-learn` | Microsoft Learn | Power BI, Fabric, Analysis Services sections | Live MCP, no auth |
-| `dax-guide` | DAX.guide | ~1000 DAX function reference pages | Public sitemap |
-| `te-blog` | Tabular Editor Blog | Blog posts | Local path or sitemap |
-| `sqlbi` | SQLBI | ~50 articles | Public sitemap |
-| `data-goblins` | Data Goblins | Power BI posts | Squarespace JSON/HTML |
-
-`ms-learn` is remote-only — it is queried live on every search and cannot be synced.
+| ID | Name | Content |
+|----|------|---------|
+| `te-docs` | Tabular Editor Docs | GitHub markdown — features, how-tos, KB, references, tutorials |
+| `ms-learn` | Microsoft Learn | Power BI and Fabric sections — queried live via public MCP endpoint |
+| `dax-guide` | DAX.guide | ~1,000 DAX function reference pages |
+| `te-blog` | Tabular Editor Blog | Blog posts (local markdown or remote sitemap) |
+| `sqlbi` | SQLBI | Up to 50 articles from sqlbi.com |
+| `data-goblins` | Data Goblins | Power BI posts from data-goblins.com |
 
 ---
 
-## Commands
+## CLI reference
 
-| Command | Description |
-|---|---|
-| `search <query>` | Search across all (or selected) sources |
-| `fetch <url-or-path>` | Fetch a document as markdown |
-| `sync` | Refresh the local manifest cache |
-| `sources` | List sources with sync status and entry counts |
+All commands return **markdown** by default. Add `--json` for structured output.
 
-### search
+### `search`
 
 ```
-te-docs search "row context" [--source <ID>]... [--limit N] [--excerpts] [--json] [--quiet]
+te-docs search <QUERY> [--source <ID>]... [--json] [--excerpts] [--limit <N>] [--quiet]
 ```
 
-| Flag | Default | Description |
-|---|---|---|
-| `--source` | all defaults | Restrict results; repeatable |
-| `--limit` | 10 | Max results returned |
-| `--excerpts` | off | Fetch a 500-char excerpt per result (adds latency) |
-| `--json` | off | Output JSON envelope |
-| `--quiet` | off | Suppress progress output |
+| Flag | Description |
+|------|-------------|
+| `--source <ID>` | Restrict to one or more sources (repeatable). Omit to search all. |
+| `--json` | Structured output: `{ "results": [...], "warnings": [...] }` |
+| `--excerpts` | Fetch a 500-char content excerpt per result (adds network latency) |
+| `--limit <N>` | Max results (default: 10) |
+| `--quiet` | Suppress progress output — for pipelines and agent contexts |
 
-### fetch
+```bash
+# All sources
+te-docs search "row context vs filter context"
+
+# Tabular Editor docs
+te-docs search "creating measures" --source te-docs
+te-docs search "BPA rules" --source te-docs --excerpts
+
+# DAX function reference
+te-docs search "CALCULATE" --source dax-guide
+te-docs search "iterator functions" --source dax-guide --excerpts
+
+# Microsoft Learn — Power BI and Fabric (live, no sync needed)
+te-docs search "row level security" --source ms-learn
+te-docs search "DirectLake" --source ms-learn --json
+
+# SQLBI articles
+te-docs search "calculated column performance" --source sqlbi
+te-docs search "DAX query plans" --source sqlbi --excerpts
+
+# Tabular Editor blog
+te-docs search "semantic model" --source te-blog
+
+# Data Goblins
+te-docs search "calculation groups" --source data-goblins
+
+# Multiple sources
+te-docs search "measures vs columns" --source te-docs --source dax-guide --json
+te-docs search "DAX" --json --quiet | jq '.results[0].url'
+```
+
+---
+
+### `fetch`
 
 ```
-te-docs fetch <url-or-path> [--section <heading>] [--max-chars N] [--json]
+te-docs fetch <URL-OR-PATH> [--section <HEADING>] [--max-chars <N>] [--json]
 ```
 
-Accepts a bare te-docs path (`features/creating-measures`), or any `https://` URL from a supported source.
+Fetches a document and returns it as markdown. Source is auto-detected from the URL. GitHub blob URLs are normalised to raw automatically.
 
-### sync
+| Flag | Description |
+|------|-------------|
+| `--section <HEADING>` | Extract only the matching markdown section |
+| `--max-chars <N>` | Truncate output to N Unicode characters |
+| `--json` | Output `{ "url", "source", "content", "truncated" }` |
+
+```bash
+# Tabular Editor docs — bare path or full URL
+te-docs fetch features/creating-measures
+te-docs fetch https://docs.tabulareditor.com/features/creating-measures
+te-docs fetch features/kb/DAX0001 --section "How to fix"
+
+# DAX.guide function pages
+te-docs fetch https://dax.guide/calculate/
+te-docs fetch https://dax.guide/sumx/ --max-chars 3000
+
+# SQLBI article
+te-docs fetch https://www.sqlbi.com/articles/understanding-dax-query-plans/
+
+# Tabular Editor blog post
+te-docs fetch https://tabulareditor.com/blog/announcing-tabular-editor-3
+
+# Data Goblins post
+te-docs fetch https://data-goblins.com/power-bi/calculation-groups-basics
+
+# Microsoft Learn
+te-docs fetch https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-calculated-columns
+te-docs fetch https://learn.microsoft.com/en-us/fabric/data-warehouse/intro --max-chars 5000
+
+# JSON output for agents
+te-docs fetch https://dax.guide/calculate/ --json
+te-docs fetch features/creating-measures --json | jq '.content'
+```
+
+---
+
+### `sync`
 
 ```
 te-docs sync [--source <ID>]...
 ```
 
-Omit `--source` to sync all syncable sources. Idempotent — safe to re-run.
+Refreshes the local manifest cache. Idempotent. `ms-learn` is remote-only and cannot be synced.
 
-### sources
+```bash
+te-docs sync                                        # all sources
+te-docs sync --source te-docs
+te-docs sync --source dax-guide --source sqlbi
+```
+
+---
+
+### `sources`
 
 ```
 te-docs sources [--json]
+```
+
+Lists all sources with sync status and entry counts.
+
+```bash
+te-docs sources
+te-docs sources --json
+te-docs sources --json | jq '.[] | select(.stale) | .id'
 ```
 
 ---
 
 ## Configuration
 
-Config file location: `~/.config/te-docs/config.json` (Linux/macOS) or the platform equivalent via the `dirs` crate. Override with `TE_DOCS_CONFIG_DIR`.
+Config file: `~/Library/Application Support/te-docs/config.json` (macOS) · `~/.config/te-docs/config.json` (Linux)
 
-All fields are optional. Defaults shown below.
+Override location via env: `TE_DOCS_CONFIG_DIR=/path/to/dir`
 
 ```json
 {
-  "github_token": null,
-  "te_blog_local_path": null,
+  "github_token": "ghp_...",
+  "te_blog_local_path": "/path/to/te-blog-content/articles",
   "http_timeout_secs": 10,
+  "max_results": 10,
   "stale_after_days": 7,
-  "source_stale_overrides": {},
-  "default_sources": ["te-docs", "ms-learn", "dax-guide", "te-blog"],
-  "ms_learn_filter_paths": ["/power-bi/", "/fabric/", "/analysis-services/"]
+  "source_stale_overrides": { "dax-guide": 30, "te-blog": 3 },
+  "ms_learn_filter_paths": ["/power-bi/", "/fabric/", "/analysis-services/"],
+  "default_sources": ["te-docs", "ms-learn", "dax-guide", "te-blog"]
 }
 ```
 
-| Field | Description |
-|---|---|
-| `github_token` | GitHub PAT for higher rate limits when syncing te-docs |
-| `te_blog_local_path` | Absolute path to a local clone of the TE blog markdown files |
-| `http_timeout_secs` | Per-request HTTP timeout |
-| `stale_after_days` | Days before a manifest is considered stale and triggers a re-sync warning |
-| `source_stale_overrides` | Per-source overrides, e.g. `{"dax-guide": 14}` |
-| `default_sources` | Sources searched when no `--source` flag is given |
-| `ms_learn_filter_paths` | URL path prefixes used to filter ms-learn results |
+`github_token` raises the GitHub API rate limit from 60 to 5,000 req/hr — recommended for frequent syncs.
 
 ---
 
-## Agent / pipeline use
+## Agent use
 
-All commands accept `--json`. The search response envelope:
+All commands support `--json`. The `--quiet` flag suppresses progress on stderr.
 
+**Search response:**
 ```json
 {
   "results": [
     {
-      "title": "...",
-      "url": "...",
-      "source_id": "...",
-      "score": 1.4,
-      "excerpt": "..."
+      "source": "te-docs",
+      "source_name": "Tabular Editor Docs",
+      "title": "Creating Measures",
+      "url": "https://docs.tabulareditor.com/features/creating-measures",
+      "section": "Features",
+      "excerpt": "Measures are DAX expressions...",
+      "_score": 0.92
     }
   ],
-  "warnings": []
+  "warnings": ["sqlbi: manifest is 9 days old — run 'te-docs sync --source sqlbi'"]
 }
 ```
 
-Exit codes: `0` = success, `1` = error. Use `--quiet` to suppress progress spinners in pipelines.
-
-```bash
-te-docs search "DAX measures" --json | jq '.results[0].url'
+**Fetch response:**
+```json
+{
+  "url": "https://dax.guide/calculate/",
+  "source": "dax-guide",
+  "content": "# CALCULATE\n\n...",
+  "truncated": false
+}
 ```
+
+Exit codes: `0` = success · `1` = error
 
 ---
 
-## Live integration tests
+## Notes
 
-Live tests hit real network endpoints and are excluded from CI by default:
-
-```bash
-cargo test --features live_tests --test live
-```
-
-In CI, live tests run only on `workflow_dispatch` or `schedule` triggers.
+- `ms-learn` calls `https://learn.microsoft.com/api/mcp` — the same public endpoint used by the VS Code Copilot extension. No API key required.
+- Live integration tests (hits real URLs): `cargo test --features live_tests --test live`
 
 ---
 
-## External dependencies
-
-- `ms-learn` uses `https://learn.microsoft.com/api/mcp` — the public Microsoft Learn MCP endpoint (the same one used by the VS Code Copilot extension). No authentication required.
+<p align="center">
+  <a href="https://github.com/data-goblin">Kurt Buhler</a> · <a href="https://data-goblins.com">Data Goblins</a> · part of <a href="https://tabulareditor.com">Tabular Editor</a>
+</p>
