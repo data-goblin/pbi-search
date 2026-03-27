@@ -8,10 +8,11 @@ use scraper::{Html, Selector};
 /// Falls back to the raw HTML if none match.
 pub fn content_selectors(source_id: &str) -> Vec<&'static str> {
     match source_id {
+        // Confirmed via fixture inspection of actual live pages
         "dax-guide"    => vec!["div.entry-content", "article", "main"],
-        "sqlbi"        => vec!["div.post-content", "article.post", "main"],
-        "data-goblins" => vec!["div.sqs-block-content", "article", "main"],
-        "te-blog"      => vec!["div.blog-post__body", "div.hs-blog-post", "article", "main"],
+        "sqlbi"        => vec!["div.entry-content", "div.post-content", "article", "main"],
+        "data-goblins" => vec!["div.sqs-html-content", "div.sqs-block-content", "div.entry-content", "article", "main"],
+        "te-blog"      => vec!["div.main-content", "div.blog-post__body", "div.hs-blog-post", "article", "main"],
         _              => vec!["article", "main", "div.content", "body"],
     }
 }
@@ -106,4 +107,63 @@ mod tests {
         let result = extract_and_convert(html, "div.content").expect("should not error");
         assert!(result.contains("hi"), "expected 'hi' in output, got: {result}");
     }
+
+    // #region Fixture-based pipeline tests against real fetched HTML
+
+    fn load_fixture(name: &str) -> String {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .join(name);
+        std::fs::read_to_string(&path)
+            .unwrap_or_else(|_| panic!("fixture not found: {}", path.display()))
+    }
+
+    fn assert_clean_markdown(result: &str, source: &str) {
+        assert!(!result.is_empty(), "{source}: output is empty");
+        assert!(!result.contains("<div"), "{source}: output contains raw <div> tags");
+        assert!(!result.contains("<script"), "{source}: output contains <script> tags");
+        assert!(!result.contains("<nav"), "{source}: output contains <nav> tags");
+        assert!(!result.contains("<footer"), "{source}: output contains <footer> tags");
+        assert!(!result.contains("class="), "{source}: output contains class= attributes");
+    }
+
+    #[test]
+    fn sqlbi_fixture_converts_to_clean_markdown() {
+        let html = load_fixture("sqlbi_article.html");
+        let result = page_to_markdown(&html, "sqlbi");
+        assert_clean_markdown(&result, "sqlbi");
+        // This is a DAX query plans article — should contain DAX-related content
+        let lower = result.to_lowercase();
+        assert!(
+            lower.contains("dax") || lower.contains("query") || lower.contains("measure"),
+            "sqlbi: expected DAX/query content, got first 200 chars: {}",
+            &result[..result.len().min(200)]
+        );
+    }
+
+    #[test]
+    fn data_goblins_fixture_converts_to_clean_markdown() {
+        let html = load_fixture("data_goblins_index.html");
+        let result = page_to_markdown(&html, "data-goblins");
+        assert_clean_markdown(&result, "data-goblins");
+        assert!(
+            result.len() > 50,
+            "data-goblins: expected substantial content, got: {}",
+            &result[..result.len().min(200)]
+        );
+    }
+
+    #[test]
+    fn te_blog_fixture_converts_to_clean_markdown() {
+        let html = load_fixture("te_blog_index.html");
+        let result = page_to_markdown(&html, "te-blog");
+        assert_clean_markdown(&result, "te-blog");
+        assert!(
+            result.len() > 50,
+            "te-blog: expected substantial content, got: {}",
+            &result[..result.len().min(200)]
+        );
+    }
+
+    // #endregion
 }

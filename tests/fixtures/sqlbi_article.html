@@ -1,0 +1,1382 @@
+<!doctype html>
+<!--[if lt IE 10]><html lang="en" class="ie lt10 unsupported"><![endif]-->
+<!--[if (gte IE 10)|!(IE)]><!--><html lang="en"><!--<![endif]-->
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge,chrome=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        
+        <meta name="msapplication-config" content="https://cdn.sqlbi.com/wp-content/themes/sqlbi/browserconfig.xml">
+        <meta name="msapplication-TileColor" content="#ec5d5d">
+        <meta name="msapplication-TileImage" content="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/tile-128.png">
+
+        <link rel="stylesheet" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/css/main.min.css?ver=1774603810">
+        
+        <link rel="alternate" type="application/rss+xml" href="https://feeds.feedburner.com/sqlbi_blog">
+
+        <script>
+            var config = {
+                sid: 1,
+                ga: 'UA-7095697-2',
+                gad: 'AW-1072247930',
+                post_id: 63849,
+                page: 'post',
+                u: 0,
+                lu: 0,
+                nu: 0            };
+
+            var disqus_shortname = 'sqlbi';
+            var disqus_config = function () {
+                this.page.url = 'https://www.sqlbi.com/whitepapers/understanding-dax-query-plans/';
+                this.page.identifier = 'understanding-dax-query-plans';
+                this.callbacks.onReady.push(function () {
+                    commentsHelper.init();
+                });
+                this.callbacks.onNewComment.push(function () {
+                    commentsHelper.expandComments();
+                });
+            };
+            
+            window.dataLayer = window.dataLayer || [];
+			function gtag(){dataLayer.push(arguments);}
+			gtag('js', new Date());
+			gtag('config', config.ga, { 
+				'allow_display_features': false,
+				'anonymize_ip': true,
+                'user_id': config.u,
+                'cookie_flags': 'secure'
+			});
+            gtag('config', config.gad);
+		</script>
+
+        <script src="https://cdn.sqlbi.com/wp-content/themes/sqlbi/js/script.min.js?ver=1774603810"></script>
+   
+                    <script>
+                var homeurl = 'https://www.sqlbi.com/';
+                var themeurl = 'https://cdn.sqlbi.com/wp-content/themes/sqlbi/';
+                var ajaxurl = 'https://www.sqlbi.com/wp-admin/admin-ajax.php';
+            </script>
+        <meta name='robots' content='max-image-preview:large' />
+<link rel="icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-16.png" sizes="16x16">
+<link rel="icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-32.png" sizes="32x32">
+<link rel="icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-96.png" sizes="96x96">
+<link rel="icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-128.png" sizes="128x128">
+<link rel="icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-228.png" sizes="228x228">
+<link rel="shortcut icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-196.png" sizes="196x196">
+<link rel="apple-touch-icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-120.png" sizes="120x120">
+<link rel="apple-touch-icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-152.png" sizes="152x152">
+<link rel="apple-touch-icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-167.png" sizes="167x167">
+<link rel="apple-touch-icon" href="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/icon-180.png" sizes="180x180">
+<style id='wp-img-auto-sizes-contain-inline-css' type='text/css'>
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<link rel='stylesheet' id='wp-block-library-css' href='https://cdn.sqlbi.com/wp-includes/css/dist/block-library/style.min.css?ver=6.9.4' type='text/css' media='all' />
+
+<style id='classic-theme-styles-inline-css' type='text/css'>
+/*! This file is auto-generated */
+.wp-block-button__link{color:#fff;background-color:#32373c;border-radius:9999px;box-shadow:none;text-decoration:none;padding:calc(.667em + 2px) calc(1.333em + 2px);font-size:1.125em}.wp-block-file__button{background:#32373c;color:#fff;text-decoration:none}
+/*# sourceURL=/wp-includes/css/classic-themes.min.css */
+</style>
+<style id='global-styles-inline-css' type='text/css'>
+:root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--4-3: 4/3;--wp--preset--aspect-ratio--3-4: 3/4;--wp--preset--aspect-ratio--3-2: 3/2;--wp--preset--aspect-ratio--2-3: 2/3;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--aspect-ratio--9-16: 9/16;--wp--preset--color--black: #000000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #ffffff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgb(6,147,227) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgb(252,185,0) 0%,rgb(255,105,0) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgb(255,105,0) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: 13px;--wp--preset--font-size--medium: 20px;--wp--preset--font-size--large: 36px;--wp--preset--font-size--x-large: 42px;--wp--preset--spacing--20: 0.44rem;--wp--preset--spacing--30: 0.67rem;--wp--preset--spacing--40: 1rem;--wp--preset--spacing--50: 1.5rem;--wp--preset--spacing--60: 2.25rem;--wp--preset--spacing--70: 3.38rem;--wp--preset--spacing--80: 5.06rem;--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgb(255, 255, 255), 6px 6px rgb(0, 0, 0);--wp--preset--shadow--crisp: 6px 6px 0px rgb(0, 0, 0);}:where(.is-layout-flex){gap: 0.5em;}:where(.is-layout-grid){gap: 0.5em;}body .is-layout-flex{display: flex;}.is-layout-flex{flex-wrap: wrap;align-items: center;}.is-layout-flex > :is(*, div){margin: 0;}body .is-layout-grid{display: grid;}.is-layout-grid > :is(*, div){margin: 0;}:where(.wp-block-columns.is-layout-flex){gap: 2em;}:where(.wp-block-columns.is-layout-grid){gap: 2em;}:where(.wp-block-post-template.is-layout-flex){gap: 1.25em;}:where(.wp-block-post-template.is-layout-grid){gap: 1.25em;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}
+/*# sourceURL=global-styles-inline-css */
+</style>
+
+<link rel='stylesheet' id='daxh-css' href='https://cdn.sqlbi.com/wp-content/plugins/dax-highlight/assets/css/style.css?ver=1.0.5' type='text/css' media='all' />
+<style id='woocommerce-inline-inline-css' type='text/css'>
+.woocommerce form .form-row .required { visibility: visible; }
+/*# sourceURL=woocommerce-inline-inline-css */
+</style>
+<link rel='stylesheet' id='sqlbi-helpers-css' href='https://cdn.sqlbi.com/wp-content/plugins/sqlbi-helpers/includes/../assets/css/style.css?ver=1.8.2' type='text/css' media='all' />
+<script type="text/javascript">
+            window._nslDOMReady = (function () {
+                const executedCallbacks = new Set();
+            
+                return function (callback) {
+                    /**
+                    * Third parties might dispatch DOMContentLoaded events, so we need to ensure that we only run our callback once!
+                    */
+                    if (executedCallbacks.has(callback)) return;
+            
+                    const wrappedCallback = function () {
+                        if (executedCallbacks.has(callback)) return;
+                        executedCallbacks.add(callback);
+                        callback();
+                    };
+            
+                    if (document.readyState === "complete" || document.readyState === "interactive") {
+                        wrappedCallback();
+                    } else {
+                        document.addEventListener("DOMContentLoaded", wrappedCallback);
+                    }
+                };
+            })();
+        </script><script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-helpers/assets/js/jquery.min.js?ver=3.5.1" id="jquery-js"></script>
+<script type="text/javascript" id="daxh_script-js-extra">
+/* <![CDATA[ */
+var daxh = {"assets_url":"https://cdn.sqlbi.com/wp-content/plugins/dax-highlight/assets/"};
+//# sourceURL=daxh_script-js-extra
+/* ]]> */
+</script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/dax-highlight/assets/js/script.min.js?ver=1.0.5" id="daxh_script-js"></script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-helpers/assets/js/jquery-ui.min.js?ver=1.12.1" id="jquery-ui-js"></script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-helpers/assets/js/jquery-validate.min.js?ver=1.19.2" id="jquery-validate-js"></script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-videotraining/assets/js/jquery.contextMenu.min.js?ver=2.9.2" id="jquery-context-menu-js"></script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-videotraining/assets/js/script.min.js?ver=1.6.6" id="sqlbi-vt-js"></script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-woo-currencies/assets/js/script.min.js?ver=1.1.1" id="sqlbi-woo-cur-js"></script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-woo-fees/assets/js/script.min.js?ver=1.0.0" id="sqlbi-woo-fees-js"></script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-woo-qbo/assets/js/script.min.js?ver=1.4.3" id="sqlbi-woo-qbo-js"></script>
+<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/sqlbi-helpers/includes/../assets/js/cookiehelper.min.js?ver=1.8.2" id="sqlbi-cookie-helper-js"></script>
+<script type="text/javascript" id="sqlbi-cookie-helper-js-after">
+/* <![CDATA[ */
+            const cookieHelper = new CookieHelper({
+                prefCookieName: '_sqlbi_consent',
+                necessaryCookies: ["PHPSESSID","wordpress_*","wp-settings-*","woocommerce_*","wp_woocommerce_*","__stripe*","_sqlbi_nl_human","_sqlbi_*_goto","_sqlbi_bypass_unsupported"],
+                privacyUrl: '/privacy/#cookies',
+                geoCookieName: '_sqlbi_iso',
+                targetEU: true
+            });
+//# sourceURL=sqlbi-cookie-helper-js-after
+/* ]]> */
+</script>
+<link rel="canonical" href="https://www.sqlbi.com/whitepapers/understanding-dax-query-plans/" />
+<link rel='shortlink' href='https://sql.bi/63849' />
+                            <title>  Understanding DAX Query Plans - SQLBI</title>
+            
+            <meta name="description" content="Understanding DAX query plans is a long process. This paper explains how to capture and read a DAX query plan, helping you to find possible optimizations of">
+            
+            <meta property="fb:app_id" content="1405799666344159" />
+            <meta property="og:url" content="https://www.sqlbi.com/whitepapers/understanding-dax-query-plans/" />
+            <meta property="og:title" content="  Understanding DAX Query Plans - SQLBI" />
+            <meta property="og:description" content="Understanding DAX query plans is a long process. This paper explains how to capture and read a DAX query plan, helping you to find possible optimizations of" />
+            <meta property="og:type" content="article" />
+            <meta property="og:image" content="https://cdn.sqlbi.com/wp-content/uploads/queryplans.png" />
+        	<noscript><style>.woocommerce-product-gallery{ opacity: 1 !important; }</style></noscript>
+	<style type="text/css">div.nsl-container[data-align="left"] {
+    text-align: left;
+}
+
+div.nsl-container[data-align="center"] {
+    text-align: center;
+}
+
+div.nsl-container[data-align="right"] {
+    text-align: right;
+}
+
+
+div.nsl-container div.nsl-container-buttons a[data-plugin="nsl"] {
+    text-decoration: none;
+    box-shadow: none;
+    border: 0;
+}
+
+div.nsl-container .nsl-container-buttons {
+    display: flex;
+    padding: 5px 0;
+}
+
+div.nsl-container.nsl-container-block .nsl-container-buttons {
+    display: inline-grid;
+    grid-template-columns: minmax(145px, auto);
+}
+
+div.nsl-container-block-fullwidth .nsl-container-buttons {
+    flex-flow: column;
+    align-items: center;
+}
+
+div.nsl-container-block-fullwidth .nsl-container-buttons a,
+div.nsl-container-block .nsl-container-buttons a {
+    flex: 1 1 auto;
+    display: block;
+    margin: 5px 0;
+    width: 100%;
+}
+
+div.nsl-container-inline {
+    margin: -5px;
+    text-align: left;
+}
+
+div.nsl-container-inline .nsl-container-buttons {
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+div.nsl-container-inline .nsl-container-buttons a {
+    margin: 5px;
+    display: inline-block;
+}
+
+div.nsl-container-grid .nsl-container-buttons {
+    flex-flow: row;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+div.nsl-container-grid .nsl-container-buttons a {
+    flex: 1 1 auto;
+    display: block;
+    margin: 5px;
+    max-width: 280px;
+    width: 100%;
+}
+
+@media only screen and (min-width: 650px) {
+    div.nsl-container-grid .nsl-container-buttons a {
+        width: auto;
+    }
+}
+
+div.nsl-container .nsl-button {
+    cursor: pointer;
+    vertical-align: top;
+    border-radius: 4px;
+}
+
+div.nsl-container .nsl-button-default {
+    color: #fff;
+    display: flex;
+}
+
+div.nsl-container .nsl-button-icon {
+    display: inline-block;
+}
+
+div.nsl-container .nsl-button-svg-container {
+    flex: 0 0 auto;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+}
+
+div.nsl-container svg {
+    height: 24px;
+    width: 24px;
+    vertical-align: top;
+}
+
+div.nsl-container .nsl-button-default div.nsl-button-label-container {
+    margin: 0 24px 0 12px;
+    padding: 10px 0;
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 20px;
+    letter-spacing: .25px;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: clip;
+    white-space: nowrap;
+    flex: 1 1 auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-transform: none;
+    display: inline-block;
+}
+
+div.nsl-container .nsl-button-google[data-skin="light"] {
+    box-shadow: inset 0 0 0 1px #747775;
+    color: #1f1f1f;
+}
+
+div.nsl-container .nsl-button-google[data-skin="dark"] {
+    box-shadow: inset 0 0 0 1px #8E918F;
+    color: #E3E3E3;
+}
+
+div.nsl-container .nsl-button-google[data-skin="neutral"] {
+    color: #1F1F1F;
+}
+
+div.nsl-container .nsl-button-google div.nsl-button-label-container {
+    font-family: "Roboto Medium", Roboto, Helvetica, Arial, sans-serif;
+}
+
+div.nsl-container .nsl-button-apple .nsl-button-svg-container {
+    padding: 0 6px;
+}
+
+div.nsl-container .nsl-button-apple .nsl-button-svg-container svg {
+    height: 40px;
+    width: auto;
+}
+
+div.nsl-container .nsl-button-apple[data-skin="light"] {
+    color: #000;
+    box-shadow: 0 0 0 1px #000;
+}
+
+div.nsl-container .nsl-button-facebook[data-skin="white"] {
+    color: #000;
+    box-shadow: inset 0 0 0 1px #000;
+}
+
+div.nsl-container .nsl-button-facebook[data-skin="light"] {
+    color: #1877F2;
+    box-shadow: inset 0 0 0 1px #1877F2;
+}
+
+div.nsl-container .nsl-button-spotify[data-skin="white"] {
+    color: #191414;
+    box-shadow: inset 0 0 0 1px #191414;
+}
+
+div.nsl-container .nsl-button-apple div.nsl-button-label-container {
+    font-size: 17px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+}
+
+div.nsl-container .nsl-button-slack div.nsl-button-label-container {
+    font-size: 17px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+}
+
+div.nsl-container .nsl-button-slack[data-skin="light"] {
+    color: #000000;
+    box-shadow: inset 0 0 0 1px #DDDDDD;
+}
+
+div.nsl-container .nsl-button-tiktok[data-skin="light"] {
+    color: #161823;
+    box-shadow: 0 0 0 1px rgba(22, 24, 35, 0.12);
+}
+
+
+div.nsl-container .nsl-button-kakao {
+    color: rgba(0, 0, 0, 0.85);
+}
+
+.nsl-clear {
+    clear: both;
+}
+
+.nsl-container {
+    clear: both;
+}
+
+.nsl-disabled-provider .nsl-button {
+    filter: grayscale(1);
+    opacity: 0.8;
+}
+
+/*Button align start*/
+
+div.nsl-container-inline[data-align="left"] .nsl-container-buttons {
+    justify-content: flex-start;
+}
+
+div.nsl-container-inline[data-align="center"] .nsl-container-buttons {
+    justify-content: center;
+}
+
+div.nsl-container-inline[data-align="right"] .nsl-container-buttons {
+    justify-content: flex-end;
+}
+
+
+div.nsl-container-grid[data-align="left"] .nsl-container-buttons {
+    justify-content: flex-start;
+}
+
+div.nsl-container-grid[data-align="center"] .nsl-container-buttons {
+    justify-content: center;
+}
+
+div.nsl-container-grid[data-align="right"] .nsl-container-buttons {
+    justify-content: flex-end;
+}
+
+div.nsl-container-grid[data-align="space-around"] .nsl-container-buttons {
+    justify-content: space-around;
+}
+
+div.nsl-container-grid[data-align="space-between"] .nsl-container-buttons {
+    justify-content: space-between;
+}
+
+/* Button align end*/
+
+/* Redirect */
+
+#nsl-redirect-overlay {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: fixed;
+    z-index: 1000000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    backdrop-filter: blur(1px);
+    background-color: RGBA(0, 0, 0, .32);;
+}
+
+#nsl-redirect-overlay-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: white;
+    padding: 30px;
+    border-radius: 10px;
+}
+
+#nsl-redirect-overlay-spinner {
+    content: '';
+    display: block;
+    margin: 20px;
+    border: 9px solid RGBA(0, 0, 0, .6);
+    border-top: 9px solid #fff;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px RGBA(0, 0, 0, .6), 0 0 0 1px RGBA(0, 0, 0, .6);
+    width: 40px;
+    height: 40px;
+    animation: nsl-loader-spin 2s linear infinite;
+}
+
+@keyframes nsl-loader-spin {
+    0% {
+        transform: rotate(0deg)
+    }
+    to {
+        transform: rotate(360deg)
+    }
+}
+
+#nsl-redirect-overlay-title {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 18px;
+    font-weight: bold;
+    color: #3C434A;
+}
+
+#nsl-redirect-overlay-text {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    text-align: center;
+    font-size: 14px;
+    color: #3C434A;
+}
+
+/* Redirect END*/</style><style type="text/css">/* Notice fallback */
+#nsl-notices-fallback {
+    position: fixed;
+    right: 10px;
+    top: 10px;
+    z-index: 10000;
+}
+
+.admin-bar #nsl-notices-fallback {
+    top: 42px;
+}
+
+#nsl-notices-fallback > div {
+    position: relative;
+    background: #fff;
+    border-left: 4px solid #fff;
+    box-shadow: 0 1px 1px 0 rgba(0, 0, 0, .1);
+    margin: 5px 15px 2px;
+    padding: 1px 20px;
+}
+
+#nsl-notices-fallback > div.error {
+    display: block;
+    border-left-color: #dc3232;
+}
+
+#nsl-notices-fallback > div.updated {
+    display: block;
+    border-left-color: #46b450;
+}
+
+#nsl-notices-fallback p {
+    margin: .5em 0;
+    padding: 2px;
+}
+
+#nsl-notices-fallback > div:after {
+    position: absolute;
+    right: 5px;
+    top: 5px;
+    content: '\00d7';
+    display: block;
+    height: 16px;
+    width: 16px;
+    line-height: 16px;
+    text-align: center;
+    font-size: 20px;
+    cursor: pointer;
+}</style>    <link rel='stylesheet' id='wc-stripe-blocks-checkout-style-css' href='https://cdn.sqlbi.com/wp-content/plugins/woocommerce-gateway-stripe/build/upe-blocks.css?ver=22f4dbe653d393134010' type='text/css' media='all' />
+<link rel='stylesheet' id='wc-blocks-style-css' href='https://cdn.sqlbi.com/wp-content/plugins/woocommerce/assets/client/blocks/wc-blocks.css?ver=wc-10.6.1' type='text/css' media='all' />
+
+</head>
+    <body class="wp-singular whitepaper-template-default single single-whitepaper postid-63849 wp-theme-sqlbi theme-sqlbi woocommerce-no-js whitepaper-understanding-dax-query-plans">
+       
+                
+                    <!--[if lt IE 10]>
+            <div class="unsupported-notice">Sorry, the browser you are using is not currently supported. <a href="https://browsehappy.com/" class="more ext" rel="nofollow">Upgrade your browser</a></div>
+            <![endif]-->
+        
+                    
+            <header class="main">
+                <nav class="menu">
+        
+                    <ul class="logo-menu">
+                        <li class="menu-item-logo">
+                            <a href="https://www.sqlbi.com/"><h1><img src="https://cdn.sqlbi.com/wp-content/themes/sqlbi/images/logo.svg" alt="SQLBI" width="108" height="35"></h1></a>
+                        </li>
+                    </ul>
+
+                    <ul id="menu-main" class="nav-menu"><li id="menu-item-16641" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-home menu-item-16641"><a href="https://www.sqlbi.com/">Home</a></li>
+<li id="menu-item-11041" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-11041"><a href="https://www.sqlbi.com/training/">Training</a></li>
+<li id="menu-item-10951" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-10951"><a href="https://www.sqlbi.com/consulting/">Consulting</a></li>
+<li id="menu-item-1361" class="menu-item menu-item-type-post_type menu-item-object-page current_page_parent menu-item-1361"><a href="https://www.sqlbi.com/articles/">Articles &#038; Blog</a></li>
+<li id="menu-item-24331" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-24331"><a href="/tv/">Videos</a></li>
+<li id="menu-item-131" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-131"><a href="/books/">Books</a></li>
+<li id="menu-item-151" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-151"><a href="/tools/">Tools</a></li>
+<li id="menu-item-101" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-101"><a href="https://www.sqlbi.com/about/">About</a></li>
+</ul>
+             
+                    <ul class="actions-menu">
+                         <li class="mobile menu-item menu-item-mobile">
+                            <a href="#" class="mobile-menu-toggle" rel="nofollow">Menu</a>
+                        </li>
+
+                        <li class="menu-item menu-item-search ">
+                            <a href="#" class="search-toggle" rel="nofollow">Search</a>
+                        </li>
+                                                    <li class="menu-item menu-item-cart ">
+                                <a href="https://www.sqlbi.com/checkout/" rel="nofollow">0</a>
+                            </li>
+                        
+                            <li class="menu-item menu-item-login">
+                                <a href="https://www.sqlbi.com/account/">LOGIN</a>
+                            </li>
+                                            </ul>
+
+                </nav>
+
+             
+                <div class="mobile mobile-menu">
+                    <ul id="menu-main-1" class="nav-menu"><li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-home menu-item-16641"><a href="https://www.sqlbi.com/">Home</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-11041"><a href="https://www.sqlbi.com/training/">Training</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-10951"><a href="https://www.sqlbi.com/consulting/">Consulting</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page current_page_parent menu-item-1361"><a href="https://www.sqlbi.com/articles/">Articles &#038; Blog</a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-24331"><a href="/tv/">Videos</a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-131"><a href="/books/">Books</a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-151"><a href="/tools/">Tools</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-101"><a href="https://www.sqlbi.com/about/">About</a></li>
+</ul>                    <form action="https://www.sqlbi.com">
+                        <div class="compressed-input">
+                            <input type="text" name="s" placeholder="Search for articles, videos and tools" value="" required>
+                            <input type="hidden" id="s_nonce" name="s_nonce" value="352f50286d" />                        </div>
+                    </form>
+                </div>
+
+                <div class="search-menu" style="display:none">
+                    
+                    <form action="https://www.sqlbi.com">
+                        <div class="compressed-input">
+                            <input type="text" name="s" placeholder="Search for articles, blog posts, and videos" value="" required>
+                            <input type="hidden" id="s_nonce" name="s_nonce" value="352f50286d" />                            <input type="hidden" name="type" value="">
+                            <button class="button">Search</button>
+                        </div>
+                    </form>
+                                    </div>
+         
+
+                
+                                
+                            </header>
+        
+        <div class="content-wrapper">
+<article class="hentry">
+	<header class="poster">
+		<div class="wrapper">
+			<div class="connect">
+				<a href="#disqus_thread" data-disqus-identifier="understanding-dax-query-plans" title="Comments" class="comments-count sliding-a">0</a>
+
+				            <div class="sharing">
+               
+                <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fwww.sqlbi.com%2Fwhitepapers%2Funderstanding-dax-query-plans%2F&title=Understanding%20DAX%20Query%20Plans%20-%20SQLBI&summary=Understanding%20DAX%20query%20plans%20is%20a%20long%20process.%20This%20paper%20explains%20how%20to%20capture%20and%20read%20a%20DAX%20query%20plan%2C%20helping%20you%20to%20find%20possible%20optimizations%20of&source=SQLBI" class="share icon icon-linkedin2 tevent" data-name="share" data-label="LinkedIn" target="_blank" title="Share on LinkedIn">LinkedIn</a>
+                
+                <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fsql.bi%2F63849&text=Understanding%20DAX%20Query%20Plans%20-%20SQLBI&hashtags=SQLBI" class="share icon icon-twitter tevent" data-name="share" data-label="Twitter" target="_blank" title="Share on Twitter">Twitter</a>
+                
+                <a href="https://www.facebook.com/dialog/share?app_id=1405799666344159&href=https%3A%2F%2Fwww.sqlbi.com%2Fwhitepapers%2Funderstanding-dax-query-plans%2F&display=popup&hashtag=#SQLBI" class="share icon icon-facebook2 tevent" data-name="share" data-label="Facebook" target="_blank" title="Share on Facebook">Facebook</a>
+
+                 
+                <a href="mailto:?subject=Understanding DAX Query Plans - SQLBI&body=https%3A%2F%2Fwww.sqlbi.com%2Fwhitepapers%2Funderstanding-dax-query-plans%2F" class="share icon icon-email2 tevent" data-name="share" data-label="Email" target="_blank" title="Share via Email">Email</a>
+
+            </div>
+        			</div>
+			<div class="breadcrumb">
+				
+				<a href="https://www.sqlbi.com/articles/?type=whitepaper" class="more prev">All White Papers</a> 
+				
+				<a href="https://sql.bi/63849" rel="nofollow" class="low-key shortlink">https://sql.bi/63849</a>			</div>
+			<div class="hpart">
+
+								<a href="https://www.sqlbi.com/whitepapers/understanding-dax-query-plans/" rel="bookmark"><h1>White paper: Understanding DAX Query Plans</h1></a>
+			</div>
+			<em>Understanding DAX query plans is a long process. This paper explains how to capture and read a DAX query plan, helping you to find possible optimizations of your DAX queries.</em>
+
+			
+		</div>
+
+		
+
+	</header>
+
+	<div class="entry-content">
+		
+		<main>
+			<div class="post-content">
+				
+				<img width="151" height="140" src="https://cdn.sqlbi.com/wp-content/uploads/queryplans.png" class="featured wp-post-image" alt="" decoding="async" />				<p>The paper is divided in three sections:</p>
+<ul>
+<li><strong>Looking at your first query</strong> explains what are the events to observe in the Profiler and guide you Step-by-Step in reading them for a simple query</li>
+<li><strong>Formula Engine and Storage Engine</strong> shows the different roles of the two engines and how to identify which operations are performed by each engine</li>
+<li><strong>Events in Progress</strong> analyzes a non-trivial query and illustrates the differences in query plans of more optimized DAX versions of the same query</li>
+</ul>
+<p>The goal of the paper is to introduce the reading of a query plan. A more detailed analysis of each operation in the query plan will be the topic of a future paper.</p>
+			</div>
+		</main>
+	
+		<aside>
+			<div class="sticky">
+				
+			
+					
+
+    <div class="resource-meta">
+        <a href="https://www.sqlbi.com/whitepapers/understanding-dax-query-plans/" class="low-key resource-title">Understanding DAX Query Plans</a>
+
+        <div class="resource-version">
+
+            <h1 class="icon icon-whitepaper">v1.0.0</h1>
+            
+            <time class="pubdate" datetime="2013-07-17T10:51:35+00:00">Published on Jul 17, 2013</time>
+        </div>
+
+                <div class="resource-download">
+            <div class="files">
+                                                            <form class="subscription" data-recaptcha="6LdDCMAUAAAAAFk4uh5drOKZK-nYTWw6ogzTF8tE">
+                            <input type="hidden" name="intent" value="download">
+                            <input type="hidden" name="origin" value="https://www.sqlbi.com/whitepapers/understanding-dax-query-plans/">
+                            <div class="compressed-input">
+                                <input type="email" name="nlemail" class="nl-email" placeholder="Email address" required>
+                                <a href="/wp-content/uploads/DAX-Query-Plans.pdf" class="nl-download allow-all-cookies button">Download</a>
+                            </div>
+                            <div class="failed"></div>
+                            <div class="acceptance">
+                                                                    <p><input type="checkbox" name="nlnl[]" class="nlnl" value="41" checked="checked"> 
+                                    Keep me informed about upcoming versions and other BI news</p>
+                                    <p><input type="checkbox" name="nlnl[]" class="nlnl" value="158" checked="checked"> 
+                                    Send me SQLBI promotions</p>
+                                                                <p>
+                                    By downloading the file(s), you agree to our <a class="privacy-policy-link" href="https://www.sqlbi.com/privacy/" rel="privacy-policy">Privacy Policy</a> and <a href="https://policies.google.com/privacy">reCAPTCHA Privacy Policy</a>.
+                                </p>
+
+                                <script src="https://www.google.com/recaptcha/api.js?render=6LdDCMAUAAAAAFk4uh5drOKZK-nYTWw6ogzTF8tE"></script>
+                            </div>
+                        </form>
+                                                </div>
+            
+        </div>
+
+            </div>
+
+
+									<div class="draper" data-width="336" data-height="280" data-position="sidebar"></div>
+							</div>
+		</aside>
+
+	</div>
+	
+	<footer class="detached">
+		<hr class="wrapper">
+
+		<div class="wrapper">
+			<div class="post-about">
+				<div class="post-connect">
+					<div class="big-sharing">
+						            <div class="sharing">
+               
+                <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fwww.sqlbi.com%2Fwhitepapers%2Funderstanding-dax-query-plans%2F&title=Understanding%20DAX%20Query%20Plans%20-%20SQLBI&summary=Understanding%20DAX%20query%20plans%20is%20a%20long%20process.%20This%20paper%20explains%20how%20to%20capture%20and%20read%20a%20DAX%20query%20plan%2C%20helping%20you%20to%20find%20possible%20optimizations%20of&source=SQLBI" class="share icon icon-linkedin2 tevent" data-name="share" data-label="LinkedIn" target="_blank" title="Share on LinkedIn">LinkedIn</a>
+                
+                <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fsql.bi%2F63849&text=Understanding%20DAX%20Query%20Plans%20-%20SQLBI&hashtags=SQLBI" class="share icon icon-twitter tevent" data-name="share" data-label="Twitter" target="_blank" title="Share on Twitter">Twitter</a>
+                
+                <a href="https://www.facebook.com/dialog/share?app_id=1405799666344159&href=https%3A%2F%2Fwww.sqlbi.com%2Fwhitepapers%2Funderstanding-dax-query-plans%2F&display=popup&hashtag=#SQLBI" class="share icon icon-facebook2 tevent" data-name="share" data-label="Facebook" target="_blank" title="Share on Facebook">Facebook</a>
+
+                 
+                <a href="mailto:?subject=Understanding DAX Query Plans - SQLBI&body=https%3A%2F%2Fwww.sqlbi.com%2Fwhitepapers%2Funderstanding-dax-query-plans%2F" class="share icon icon-email2 tevent" data-name="share" data-label="Email" target="_blank" title="Share via Email">Email</a>
+
+            </div>
+        					</div>
+					<time>Published on Jul 17, 2013</time>
+					<a href="https://feeds.feedburner.com/sqlbi_blog" class="icon icon-rss">Subscribe to RSS</a>
+				</div>
+				<div class="post-author">
+					<div class="post-author-header">
+						<img width="400" height="400" src="https://cdn.sqlbi.com/wp-content/uploads/alberto-thumbnail.jpg" class="author-picture wp-post-image" alt="" decoding="async" fetchpriority="high" />						<div>
+							<div class="caption">Written by</div>
+							<a href="https://www.sqlbi.com/author/alberto-ferrari/" class="author-name">Alberto Ferrari</a>
+						</div>
+											</div>
+					<div class="post-author-desc">
+						Alberto started working with SQL Server in 2000 and immediately his interest focused on Business Intelligence. <a href="https://www.sqlbi.com/author/alberto-ferrari/" class="more">View full profile</a>					</div>
+				</div>
+			</div>
+
+			<div class="recommended">
+
+    <div class="search">
+        <form action="https://www.sqlbi.com">
+            <div class="compressed-input">
+                <input type="text" name="s" placeholder="Search for more articles, blog posts, and videos" required>
+                <input type="hidden" id="s_nonce" name="s_nonce" value="352f50286d" />                <button class="button">Search</button>
+            </div>
+        </form>
+    </div>  
+
+    <div class="items">
+
+                                <div class="item item-post">
+                            <article>
+                                <header>
+                                    <div class="caption icon icon-post"><time class="pubdate">Mar 25, 2026</time></div>
+                                    
+                                    <h1><a href="https://www.sqlbi.com/articles/dax-user-defined-functions-udf-vs-calculation-groups/" rel="bookmark">DAX user-defined functions (UDF) vs. calculation groups</a></h1>
+                                </header>
+                                <p>This article describes the different roles of user-defined functions and calculation groups, explaining when to use either, and how they complement each other in the design of a semantic model. &nbsp;<a href="https://www.sqlbi.com/articles/dax-user-defined-functions-udf-vs-calculation-groups/" class="more">Read more</a></p>                            </article>
+                        </div>
+                                            <div class="item item-post">
+                            <article>
+                                <header>
+                                    <div class="caption icon icon-post"><time class="pubdate">Mar 9, 2026</time></div>
+                                    
+                                    <h1><a href="https://www.sqlbi.com/articles/creating-functions-for-the-like-for-like-dax-pattern/" rel="bookmark">Creating functions for the like-for-like DAX pattern</a></h1>
+                                </header>
+                                <p>This article offers a comprehensive guide to changing the like-for-like pattern into model-independent functions to enhance flexibility and simplify DAX code. &nbsp;<a href="https://www.sqlbi.com/articles/creating-functions-for-the-like-for-like-dax-pattern/" class="more">Read more</a></p>                            </article>
+                        </div>
+                                            <div class="item item-post">
+                            <article>
+                                <header>
+                                    <div class="caption icon icon-post"><time class="pubdate">Feb 25, 2026</time></div>
+                                    
+                                    <h1><a href="https://www.sqlbi.com/articles/debugging-dax-variables-using-tojson-and-tocsv/" rel="bookmark">Debugging DAX variables using TOJSON and TOCSV</a></h1>
+                                </header>
+                                <p>This article describes how to use the TOJSON and TOCSV functions to inspect the content of intermediate table variables when debugging a DAX measure. &nbsp;<a href="https://www.sqlbi.com/articles/debugging-dax-variables-using-tojson-and-tocsv/" class="more">Read more</a></p>                            </article>
+                        </div>
+                                            <div class="item item-post">
+                            <article>
+                                <header>
+                                    <div class="caption icon icon-post"><time class="pubdate">Feb 10, 2026</time></div>
+                                    
+                                    <h1><a href="https://www.sqlbi.com/articles/understanding-dateadd-parameters-with-calendar-based-time-intelligence/" rel="bookmark">Understanding DATEADD parameters with calendar-based time intelligence</a></h1>
+                                </header>
+                                <p>The new calendar-based time intelligence functions offer greater flexibility than the classic time intelligence functions. This article describes the DATEADD parameters for controlling different granularity shifts. &nbsp;<a href="https://www.sqlbi.com/articles/understanding-dateadd-parameters-with-calendar-based-time-intelligence/" class="more">Read more</a></p>                            </article>
+                        </div>
+                                            <div class="item item-video">
+                            <article>
+                                <header>
+                                    <a href="https://www.sqlbi.com/tv/dax-user-defined-functions-vs-calculation-groups/"><div class="video-cover"><div class="video-time">24:32</div><img src="https://i.ytimg.com/vi/LttGF0D-YBM/maxresdefault.jpg"></div></a>
+
+                                    <div class="caption icon icon-video"><time class="pubdate">Mar 26, 2026</time></div>
+                                    
+                                    <h1><a href="https://www.sqlbi.com/tv/dax-user-defined-functions-vs-calculation-groups/" rel="bookmark">DAX User-Defined Functions vs Calculation Groups</a></h1>
+                                </header>
+           
+                                                                    <a href="https://www.sqlbi.com/tv/dax-user-defined-functions-vs-calculation-groups/" class="more">Watch now</a>
+                                                            </article>
+                        </div>
+                                            <div class="item item-video">
+                            <article>
+                                <header>
+                                    <a href="https://www.sqlbi.com/tv/creating-functions-for-the-like-for-like-dax-pattern/"><div class="video-cover"><div class="video-time">34:38</div><img src="https://i.ytimg.com/vi/Y43N_vT-jWw/maxresdefault.jpg"></div></a>
+
+                                    <div class="caption icon icon-video"><time class="pubdate">Mar 10, 2026</time></div>
+                                    
+                                    <h1><a href="https://www.sqlbi.com/tv/creating-functions-for-the-like-for-like-dax-pattern/" rel="bookmark">Creating functions for the like for like DAX pattern</a></h1>
+                                </header>
+           
+                                                                    <a href="https://www.sqlbi.com/tv/creating-functions-for-the-like-for-like-dax-pattern/" class="more">Watch now</a>
+                                                            </article>
+                        </div>
+                                            <div class="item item-video">
+                            <article>
+                                <header>
+                                    <a href="https://www.sqlbi.com/tv/real-estate-with-synoptic-panel-by-okviz/"><div class="video-cover"><div class="video-time">03:53</div><img src="https://i.ytimg.com/vi/QejXegBxb9E/maxresdefault.jpg"></div></a>
+
+                                    <div class="caption icon icon-video"><time class="pubdate">Mar 8, 2026</time></div>
+                                    
+                                    <h1><a href="https://www.sqlbi.com/tv/real-estate-with-synoptic-panel-by-okviz/" rel="bookmark">Real estate with Synoptic Panel by OKVIZ</a></h1>
+                                </header>
+           
+                                                                    <a href="https://www.sqlbi.com/tv/real-estate-with-synoptic-panel-by-okviz/" class="more">Watch now</a>
+                                                            </article>
+                        </div>
+                                            <div class="item item-video">
+                            <article>
+                                <header>
+                                    <a href="https://www.sqlbi.com/tv/debug-dax-variables-using-tojson-and-tocsv/"><div class="video-cover"><div class="video-time">20:59</div><img src="https://i.ytimg.com/vi/FW_NrT7lt_g/maxresdefault.jpg"></div></a>
+
+                                    <div class="caption icon icon-video"><time class="pubdate">Feb 24, 2026</time></div>
+                                    
+                                    <h1><a href="https://www.sqlbi.com/tv/debug-dax-variables-using-tojson-and-tocsv/" rel="bookmark">Debug DAX variables using TOJSON and TOCSV</a></h1>
+                                </header>
+           
+                                                                    <a href="https://www.sqlbi.com/tv/debug-dax-variables-using-tojson-and-tocsv/" class="more">Watch now</a>
+                                                            </article>
+                        </div>
+                        </div>
+  
+</div>
+
+
+			<div class="draper" data-width="970" data-height="90" data-position="footer"></div>
+			
+			            <div class="discussion">
+                                            <h3 id="comments">Comments</h3>
+
+                            <a href="#disqus_thread" data-disqus-identifier="understanding-dax-query-plans" class="disqus-count"></a>
+
+                            
+                            <div id="disqus_thread"></div>
+
+
+                            <div class="cookie-fallback">Accept cookies to show comments. <a href="https://www.sqlbi.com/privacy/#cookies" rel="nofollow">Cookies Policy</a><br><a href="#" class="allow-all-cookies button">Allow all cookies</a></div>
+                                    </div>
+        
+		</div>		
+	</footer>
+
+</article>
+
+
+		</div>
+		
+					<footer class="main detached">
+				<div class="wrapper">
+											<section id="newsletter" class="newsletter">
+							<h2>Newsletter</h2>
+							<form class="subscription" data-recaptcha="6LdDCMAUAAAAAFk4uh5drOKZK-nYTWw6ogzTF8tE">
+								<div class="compressed-input">
+									<input type="hidden" name="nlnl[]" class="nlnl" value="41">
+									<input type="hidden" name="intent" value="subscribe">
+									<input type="hidden" name="origin" value="https://www.sqlbi.com/whitepapers/understanding-dax-query-plans/">
+									<input type="email" name="nlemail" class="nl-email" placeholder="Your email address" required data-1p-ignore>
+									<button class="nl-subscribe button" data->Subscribe</button>
+								</div>
+
+								<div class="failed"></div>
+
+								<div class="note">By subscribing, you agree to our <a class="privacy-policy-link" href="https://www.sqlbi.com/privacy/" rel="privacy-policy">Privacy Policy</a> and <a href="https://policies.google.com/privacy">reCAPTCHA Privacy Policy</a>.</div>
+								
+								<script src="https://www.google.com/recaptcha/api.js?render=6LdDCMAUAAAAAFk4uh5drOKZK-nYTWw6ogzTF8tE"></script>
+							</form>
+
+							<div class="why-subscribe">
+								<div class="subscribers">
+									275.6K									<span>subscribers</span>
+								</div>
+								<div class="facts">
+									Get BI news and original content in your inbox every 2 weeks!
+
+									<br><a href="https://www.sqlbi.com/newsletter/" class="more">Newsletter archive</a>
+								</div>
+							</div>
+						</section>
+					
+					<section class="what-is-next">
+						<h2>What is next</h2>
+
+						<ul>
+							<li><a href="https://www.sqlbi.com/p/mastering-dax-workshop-houston-mar-30-apr-1-2026/">Mastering DAX</a> &ndash; Mar 30<address>, Houston</address></li><li><a href="https://www.sqlbi.com/p/mastering-dax-workshop-new-york-city-apr-8-10-2026/">Mastering DAX</a> &ndash; Apr 8<address>, New York City</address></li><li><a href="https://www.sqlbi.com/p/mastering-dax-workshop-copenhagen-may-5-7-2026/">Mastering DAX</a> &ndash; May 5<address>, Copenhagen</address></li><li><a href="https://www.sqlbi.com/p/mastering-dax-workshop-baltimore-may-27-29-2026/">Mastering DAX</a> &ndash; May 27<address>, Baltimore</address></li><li><a href="https://www.sqlbi.com/p/mastering-dax-workshop-zurich-june-10-12-2026/">Mastering DAX</a> &ndash; Jun 10<address>, Zürich</address></li><li><a href="https://www.sqlbi.com/p/mastering-dax-workshop-berlin-jun-15-17-2026/">Mastering DAX</a> &ndash; Jun 15<address>, Berlin</address></li><li><a href="https://www.sqlbi.com/p/mastering-dax-workshop-amsterdam-jun-30-jul-2-2026/">Mastering DAX</a> &ndash; Jun 30<address>, Amsterdam</address></li>						</ul>
+											</section>
+
+					<section class="connect">
+						<div class="social">
+							<a href="https://www.youtube.com/c/sqlbi" class="icon icon-youtube" title="YouTube channel">YouTube</a>
+							<a href="https://twitter.com/marcorus" class="icon icon-twitter clickable-tooltip" data-tooltip-content="#twitters">Twitter</a>
+							<a href="https://www.linkedin.com/company/sqlbi/" class="icon icon-linkedin" title="LinkedIn profile">LinkedIn</a>
+							<a href="https://www.facebook.com/sqlbi/" class="icon icon-facebook" title="Facebook page">Facebook</a>
+							<a href="https://github.com/sql-bi" class="icon icon-github" title="Github repository">Github</a>
+							<a href="https://feeds.feedburner.com/sqlbi_blog" class="icon icon-rss" title="RSS feed on FeedBurner">RSS Feed</a>
+
+							<div class="tooltip-templates">
+								<span id="twitters">
+									<a href="https://twitter.com/marcorus" class="icon icon-twitter">Marco Russo</a>
+									<a href="https://twitter.com/ferrarialberto" class="icon icon-twitter">Alberto Ferrari</a>
+									<a href="https://twitter.com/danieleperilli" class="icon icon-twitter">Daniele Perilli</a>
+								</span>
+							</div>
+						</div>
+
+						<div class="copy">
+							2004-2026 &copy; SQLBI. All rights are reserved.<br>
+							SQLBI is a trademark of SQLBI Corp.<br>
+							<a href="http://loader.us.com/" class="invert">Loader</a> is a European legal entity.
+						</div>
+
+						<div class="contact">
+							<a href="https://www.sqlbi.com/privacy/" rel="nofollow" class="more">Privacy Policy &amp; Cookies</a>
+							<a href="https://www.sqlbi.com/terms-and-conditions/" rel="nofollow" class="more">Terms &amp; Conditions</a>
+							<a href="https://www.sqlbi.com/about/#contact" class="more">Contact Us</a>
+						</div>
+					</section>
+				</div>
+
+				<div class="network">
+					<ul class="sites">
+
+						<li><a href="https://www.sqlbi.com/"><img src="https://cdn.sqlbi.com/wp-content/themes/network/sqlbi-invert.svg" alt="SQLBI" title="SQLBI" class="selected"></a></li>
+
+						<li><a href="https://dax.guide/"><img src="https://cdn.sqlbi.com/wp-content/themes/network/daxguide-v-invert.svg" alt="DAX Guide" title="DAX Guide"></a></li>
+
+						<li><a href="https://www.daxpatterns.com/"><img src="https://cdn.sqlbi.com/wp-content/themes/network/daxpatterns-invert.svg" alt="DAX Patterns" title="DAX Patterns"></a></li>
+
+						<li><a href="https://daxlib.org"><img src="https://cdn.sqlbi.com/wp-content/themes/network/daxlib-invert.svg" alt="DAX Lib" title="DAX Lib"></a></li>
+						
+						<li><a href="https://dax.do/"><img src="https://cdn.sqlbi.com/wp-content/themes/network/dax-do-invert.svg" alt="DAX.do" title="DAX.do"></a></li>
+
+						<li><a href="https://www.daxformatter.com/"><img src="https://cdn.sqlbi.com/wp-content/themes/network/daxformatter-invert.svg" alt="DAX Formatter" title="DAX Formatter"></a></li>
+
+						<li><a href="https://www.daxoptimizer.com/"><img src="https://cdn.sqlbi.com/wp-content/themes/network/daxoptimizer-invert.svg" alt="DAX Optimizer" title="DAX Optimizer"></a></li>
+
+						<li><a href="https://bravo.bi"><img src="https://cdn.sqlbi.com/wp-content/themes/network/bravo-invert.svg" alt="Bravo for Power BI" title="Bravo for Power BI"></a></li>
+
+						<!--<li><a href="https://okviz.com/"><img src="https://cdn.sqlbi.com/wp-content/themes/network/okviz-invert.svg" alt="OKVIZ" title="OKVIZ"></a></li>
+
+						<li><a href="https://synoptic.design/"><img src="https://cdn.sqlbi.com/wp-content/themes/network/synoptic-invert.svg" alt="Synoptic Designer" title="Synoptic Designer"></a></li>-->
+
+					</ul>
+				</div>
+			</footer>
+		
+		<script src="https://cdn.sqlbi.com/wp-content/themes/network/draper/draper.js?ver=1.2.0"></script>
+		<script src="https://cdn.sqlbi.com/wp-content/themes/sqlbi/js/animator.min.js?ver=1.0.0"></script>
+		<script src="https://cdn.sqlbi.com/wp-content/themes/sqlbi/js/fitty.min.js?ver=1.0.0"></script>
+		<script src="https://cdn.sqlbi.com/wp-content/themes/sqlbi/js/zooming.min.js?ver=2.1.1"></script>
+
+		<script>
+			if (typeof(cookieHelper) !== 'undefined') {
+				cookieHelper.addDependency(function() {
+					uluHelper.init();
+					timeHelper.init();
+					localeHelper.init();
+					checkoutHelper.updateMenuCartStatus();
+
+																		$.getScript('https://www.googletagmanager.com/gtag/js?id=' + config.ga);
+											
+						if (typeof window.DISQUS === 'undefined') {
+							setTimeout(function(){
+								$.getScript('//'+disqus_shortname+'.disqus.com/count.js');
+								if ($('#disqus_thread').length > 0)
+									$.getScript('//'+disqus_shortname+'.disqus.com/embed.js');
+							}, 10);
+						}
+									});
+			}
+		</script>
+
+		<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/wp-*.php","/wp-admin/*","/wp-content/uploads/*","/wp-content/*","/wp-content/plugins/*","/wp-content/themes/sqlbi/*","/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+	<script type='text/javascript'>
+		(function () {
+			var c = document.body.className;
+			c = c.replace(/woocommerce-no-js/, 'woocommerce-js');
+			document.body.className = c;
+		})();
+	</script>
+	<script type="text/javascript" src="https://cdn.sqlbi.com/wp-content/plugins/dax-highlight/assets/js/tooltipster.bundle.min.js?ver=4.2.8" id="tooltipster-js"></script>
+<script type="text/javascript">(function (undefined) {let scriptOptions={"_localizedStrings":{"redirect_overlay_title":"Hold On","redirect_overlay_text":"You are being redirected to another page,<br>it may take a few seconds.","webview_notification_text":"The selected provider doesn't support embedded browsers!"},"_targetWindow":"prefer-popup","_redirectOverlay":"overlay-with-spinner-and-message","_unsupportedWebviewBehavior":""};
+/**
+ * Used when Cross-Origin-Opener-Policy blocked the access to the opener. We can't have a reference of the opened windows, so we should attempt to refresh only the windows that has opened popups.
+ */
+window._nslHasOpenedPopup = false;
+window._nslWebViewNoticeElement = null;
+
+window.NSLPopup = function (url, title, w, h) {
+
+    /**
+     * Cross-Origin-Opener-Policy blocked the access to the opener
+     */
+    if (typeof BroadcastChannel === "function") {
+        const _nslLoginBroadCastChannel = new BroadcastChannel('nsl_login_broadcast_channel');
+        _nslLoginBroadCastChannel.onmessage = (event) => {
+            if (window?._nslHasOpenedPopup && event.data?.action === 'redirect') {
+                window._nslHasOpenedPopup = false;
+
+                const url = event.data?.href;
+                _nslLoginBroadCastChannel.close();
+                if (typeof window.nslRedirect === 'function') {
+                    window.nslRedirect(url);
+                } else {
+                    window.opener.location = url;
+                }
+            }
+        };
+    }
+
+    const userAgent = navigator.userAgent,
+        mobile = function () {
+            return /\b(iPhone|iP[ao]d)/.test(userAgent) ||
+                /\b(iP[ao]d)/.test(userAgent) ||
+                /Android/i.test(userAgent) ||
+                /Mobile/i.test(userAgent);
+        },
+        screenX = window.screenX !== undefined ? window.screenX : window.screenLeft,
+        screenY = window.screenY !== undefined ? window.screenY : window.screenTop,
+        outerWidth = window.outerWidth !== undefined ? window.outerWidth : document.documentElement.clientWidth,
+        outerHeight = window.outerHeight !== undefined ? window.outerHeight : document.documentElement.clientHeight - 22,
+        targetWidth = mobile() ? null : w,
+        targetHeight = mobile() ? null : h,
+        left = parseInt(screenX + (outerWidth - targetWidth) / 2, 10),
+        right = parseInt(screenY + (outerHeight - targetHeight) / 2.5, 10),
+        features = [];
+    if (targetWidth !== null) {
+        features.push('width=' + targetWidth);
+    }
+    if (targetHeight !== null) {
+        features.push('height=' + targetHeight);
+    }
+    features.push('left=' + left);
+    features.push('top=' + right);
+    features.push('scrollbars=1');
+
+    const newWindow = window.open(url, title, features.join(','));
+
+    if (window.focus) {
+        newWindow.focus();
+    }
+
+    window._nslHasOpenedPopup = true;
+
+    return newWindow;
+};
+
+let isWebView = null;
+
+function checkWebView() {
+    if (isWebView === null) {
+        function _detectOS(ua) {
+            if (/Android/.test(ua)) {
+                return "Android";
+            } else if (/iPhone|iPad|iPod/.test(ua)) {
+                return "iOS";
+            } else if (/Windows/.test(ua)) {
+                return "Windows";
+            } else if (/Mac OS X/.test(ua)) {
+                return "Mac";
+            } else if (/CrOS/.test(ua)) {
+                return "Chrome OS";
+            } else if (/Firefox/.test(ua)) {
+                return "Firefox OS";
+            }
+            return "";
+        }
+
+        function _detectBrowser(ua) {
+            let android = /Android/.test(ua);
+
+            if (/Opera Mini/.test(ua) || / OPR/.test(ua) || / OPT/.test(ua)) {
+                return "Opera";
+            } else if (/CriOS/.test(ua)) {
+                return "Chrome for iOS";
+            } else if (/Edge/.test(ua)) {
+                return "Edge";
+            } else if (android && /Silk\//.test(ua)) {
+                return "Silk";
+            } else if (/Chrome/.test(ua)) {
+                return "Chrome";
+            } else if (/Firefox/.test(ua)) {
+                return "Firefox";
+            } else if (android) {
+                return "AOSP";
+            } else if (/MSIE|Trident/.test(ua)) {
+                return "IE";
+            } else if (/Safari\//.test(ua)) {
+                return "Safari";
+            } else if (/AppleWebKit/.test(ua)) {
+                return "WebKit";
+            }
+            return "";
+        }
+
+        function _detectBrowserVersion(ua, browser) {
+            if (browser === "Opera") {
+                return /Opera Mini/.test(ua) ? _getVersion(ua, "Opera Mini/") :
+                    / OPR/.test(ua) ? _getVersion(ua, " OPR/") :
+                        _getVersion(ua, " OPT/");
+            } else if (browser === "Chrome for iOS") {
+                return _getVersion(ua, "CriOS/");
+            } else if (browser === "Edge") {
+                return _getVersion(ua, "Edge/");
+            } else if (browser === "Chrome") {
+                return _getVersion(ua, "Chrome/");
+            } else if (browser === "Firefox") {
+                return _getVersion(ua, "Firefox/");
+            } else if (browser === "Silk") {
+                return _getVersion(ua, "Silk/");
+            } else if (browser === "AOSP") {
+                return _getVersion(ua, "Version/");
+            } else if (browser === "IE") {
+                return /IEMobile/.test(ua) ? _getVersion(ua, "IEMobile/") :
+                    /MSIE/.test(ua) ? _getVersion(ua, "MSIE ")
+                        :
+                        _getVersion(ua, "rv:");
+            } else if (browser === "Safari") {
+                return _getVersion(ua, "Version/");
+            } else if (browser === "WebKit") {
+                return _getVersion(ua, "WebKit/");
+            }
+            return "0.0.0";
+        }
+
+        function _getVersion(ua, token) {
+            try {
+                return _normalizeSemverString(ua.split(token)[1].trim().split(/[^\w\.]/)[0]);
+            } catch (o_O) {
+            }
+            return "0.0.0";
+        }
+
+        function _normalizeSemverString(version) {
+            const ary = version.split(/[\._]/);
+            return (parseInt(ary[0], 10) || 0) + "." +
+                (parseInt(ary[1], 10) || 0) + "." +
+                (parseInt(ary[2], 10) || 0);
+        }
+
+        function _isWebView(ua, os, browser, version, options) {
+            switch (os + browser) {
+                case "iOSSafari":
+                    return false;
+                case "iOSWebKit":
+                    return _isWebView_iOS(options);
+                case "AndroidAOSP":
+                    return false;
+                case "AndroidChrome":
+                    return parseFloat(version) >= 42 ? /; wv/.test(ua) : /\d{2}\.0\.0/.test(version) ? true : _isWebView_Android(options);
+            }
+            return false;
+        }
+
+        function _isWebView_iOS(options) {
+            const document = (window["document"] || {});
+
+            if ("WEB_VIEW" in options) {
+                return options["WEB_VIEW"];
+            }
+            return !("fullscreenEnabled" in document || "webkitFullscreenEnabled" in document || false);
+        }
+
+        function _isWebView_Android(options) {
+            if ("WEB_VIEW" in options) {
+                return options["WEB_VIEW"];
+            }
+            return !("requestFileSystem" in window || "webkitRequestFileSystem" in window || false);
+        }
+
+        const options = {},
+            nav = window.navigator || {},
+            ua = nav.userAgent || "",
+            os = _detectOS(ua),
+            browser = _detectBrowser(ua),
+            browserVersion = _detectBrowserVersion(ua, browser);
+
+        isWebView = _isWebView(ua, os, browser, browserVersion, options);
+    }
+
+    return isWebView;
+}
+
+function isAllowedWebViewForUserAgent(provider) {
+    const facebookAllowedWebViews = [
+        'Instagram',
+        'FBAV',
+        'FBAN'
+    ];
+    let whitelist = [];
+
+    if (provider && provider === 'facebook') {
+        whitelist = facebookAllowedWebViews;
+    }
+
+    const nav = window.navigator || {},
+        ua = nav.userAgent || "";
+
+    if (whitelist.length && ua.match(new RegExp(whitelist.join('|')))) {
+        return true;
+    }
+
+    return false;
+}
+
+function disableButtonInWebView(providerButtonElement) {
+    if (providerButtonElement) {
+        providerButtonElement.classList.add('nsl-disabled-provider');
+        providerButtonElement.setAttribute('href', '#');
+
+        providerButtonElement.addEventListener('pointerdown', (e) => {
+            if (!window._nslWebViewNoticeElement) {
+                window._nslWebViewNoticeElement = document.createElement('div');
+                window._nslWebViewNoticeElement.id = "nsl-notices-fallback";
+                window._nslWebViewNoticeElement.addEventListener('pointerdown', function (e) {
+                    this.parentNode.removeChild(this);
+                    window._nslWebViewNoticeElement = null;
+                });
+                const webviewNoticeHTML = '<div class="error"><p>' + scriptOptions._localizedStrings.webview_notification_text + '</p></div>';
+
+                window._nslWebViewNoticeElement.insertAdjacentHTML("afterbegin", webviewNoticeHTML);
+                document.body.appendChild(window._nslWebViewNoticeElement);
+            }
+        });
+    }
+
+}
+
+window._nslDOMReady(function () {
+
+    window.nslRedirect = function (url) {
+        if (scriptOptions._redirectOverlay) {
+            const overlay = document.createElement('div');
+            overlay.id = "nsl-redirect-overlay";
+            let overlayHTML = '';
+            const overlayContainer = "<div id='nsl-redirect-overlay-container'>",
+                overlayContainerClose = "</div>",
+                overlaySpinner = "<div id='nsl-redirect-overlay-spinner'></div>",
+                overlayTitle = "<p id='nsl-redirect-overlay-title'>" + scriptOptions._localizedStrings.redirect_overlay_title + "</p>",
+                overlayText = "<p id='nsl-redirect-overlay-text'>" + scriptOptions._localizedStrings.redirect_overlay_text + "</p>";
+
+            switch (scriptOptions._redirectOverlay) {
+                case "overlay-only":
+                    break;
+                case "overlay-with-spinner":
+                    overlayHTML = overlayContainer + overlaySpinner + overlayContainerClose;
+                    break;
+                default:
+                    overlayHTML = overlayContainer + overlaySpinner + overlayTitle + overlayText + overlayContainerClose;
+                    break;
+            }
+
+            overlay.insertAdjacentHTML("afterbegin", overlayHTML);
+            document.body.appendChild(overlay);
+        }
+
+        window.location = url;
+    };
+
+    let targetWindow = scriptOptions._targetWindow || 'prefer-popup',
+        lastPopup = false;
+
+
+    document.addEventListener('click', function (e) {
+        if (e.target) {
+            const buttonLinkElement = e.target.closest('a[data-plugin="nsl"][data-action="connect"]') || e.target.closest('a[data-plugin="nsl"][data-action="link"]');
+            if (buttonLinkElement) {
+                if (lastPopup && !lastPopup.closed) {
+                    e.preventDefault();
+                    lastPopup.focus();
+                } else {
+
+                    let href = buttonLinkElement.href,
+                        success = false;
+                    if (href.indexOf('?') !== -1) {
+                        href += '&';
+                    } else {
+                        href += '?';
+                    }
+
+                    const redirectTo = buttonLinkElement.dataset.redirect;
+                    if (redirectTo === 'current') {
+                        href += 'redirect=' + encodeURIComponent(window.location.href) + '&';
+                    } else if (redirectTo && redirectTo !== '') {
+                        href += 'redirect=' + encodeURIComponent(redirectTo) + '&';
+                    }
+
+                    if (targetWindow !== 'prefer-same-window' && checkWebView()) {
+                        targetWindow = 'prefer-same-window';
+                    }
+
+                    if (targetWindow === 'prefer-popup') {
+                        lastPopup = NSLPopup(href + 'display=popup', 'nsl-social-connect', buttonLinkElement.dataset.popupwidth, buttonLinkElement.dataset.popupheight);
+                        if (lastPopup) {
+                            success = true;
+                            e.preventDefault();
+                        }
+                    } else if (targetWindow === 'prefer-new-tab') {
+                        const newTab = window.open(href + 'display=popup', '_blank');
+                        if (newTab) {
+                            if (window.focus) {
+                                newTab.focus();
+                            }
+                            success = true;
+                            window._nslHasOpenedPopup = true;
+                            e.preventDefault();
+                        }
+                    }
+
+                    if (!success) {
+                        window.location = href;
+                        e.preventDefault();
+                    }
+                }
+            }
+        }
+    });
+
+    let buttonCountChanged = false;
+
+    const googleLoginButtons = document.querySelectorAll(' a[data-plugin="nsl"][data-provider="google"]');
+    if (googleLoginButtons.length && checkWebView()) {
+        googleLoginButtons.forEach(function (googleLoginButton) {
+            if (scriptOptions._unsupportedWebviewBehavior === 'disable-button') {
+                disableButtonInWebView(googleLoginButton);
+            } else {
+                googleLoginButton.remove();
+                buttonCountChanged = true;
+            }
+        });
+    }
+
+    const facebookLoginButtons = document.querySelectorAll(' a[data-plugin="nsl"][data-provider="facebook"]');
+    if (facebookLoginButtons.length && checkWebView() && /Android/.test(window.navigator.userAgent) && !isAllowedWebViewForUserAgent('facebook')) {
+        facebookLoginButtons.forEach(function (facebookLoginButton) {
+            if (scriptOptions._unsupportedWebviewBehavior === 'disable-button') {
+                disableButtonInWebView(facebookLoginButton);
+            } else {
+                facebookLoginButton.remove();
+                buttonCountChanged = true;
+            }
+        });
+    }
+
+    const separators = document.querySelectorAll('div.nsl-separator');
+    if (buttonCountChanged && separators.length) {
+        separators.forEach(function (separator) {
+            const separatorParentNode = separator.parentNode;
+            if (separatorParentNode) {
+                const separatorButtonContainer = separatorParentNode.querySelector('div.nsl-container-buttons');
+                if (separatorButtonContainer && !separatorButtonContainer.hasChildNodes()) {
+                    separator.remove();
+                }
+            }
+        })
+    }
+});})();</script>
+		<script>
+			if (typeof jQuery !== 'undefined') {
+				$(document).ready(function () { 
+					onPageLoad(); 
+				});
+			}
+		</script>
+
+	</body>
+</html>
