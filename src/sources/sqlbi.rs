@@ -11,8 +11,11 @@ use super::{DocsError, Source};
 //region Variables
 
 const SITEMAP_INDEX_URL: &str = "https://www.sqlbi.com/sitemap.xml";
-const ARTICLE_SITEMAP_SUFFIX: &str = "wp-sitemap-posts-post-1.xml";
-const MAX_ARTICLES: usize = 50;
+// Include articles (technical) and whitepapers; skip personal blogposts
+const CONTENT_SITEMAPS: &[&str] = &[
+    "wp-sitemap-posts-post-1.xml",       // 350+ technical articles at /articles/
+    "wp-sitemap-posts-whitepaper-1.xml", // ~16 whitepapers
+];
 
 //endregion
 
@@ -45,26 +48,23 @@ impl Source for SqlbiSource {
         let index_xml = client.get_text(SITEMAP_INDEX_URL).await
             .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
 
-        // Step 2: find article sub-sitemap URL
-        let article_sitemap_url = parse_locs(&index_xml)
-            .into_iter()
-            .find(|u| u.contains(ARTICLE_SITEMAP_SUFFIX))
-            .ok_or_else(|| DocsError::Parse {
-                source_id: self.id().into(),
-                message: "article sitemap not found in sitemap index".into(),
-            })?;
+        // Step 2: collect URLs from all relevant content sitemaps
+        let all_sitemap_urls = parse_locs(&index_xml);
+        let mut article_urls: Vec<String> = Vec::new();
 
-        // Step 3: fetch article sitemap and filter to article URLs
-        let articles_xml = client.get_text(&article_sitemap_url).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
+        for suffix in CONTENT_SITEMAPS {
+            if let Some(sitemap_url) = all_sitemap_urls.iter().find(|u| u.contains(suffix)) {
+                if let Ok(xml) = client.get_text(sitemap_url).await {
+                    let urls: Vec<String> = parse_locs(&xml)
+                        .into_iter()
+                        .filter(|u| u.contains("/articles/") || u.contains("/whitepapers/"))
+                        .collect();
+                    article_urls.extend(urls);
+                }
+            }
+        }
 
-        let article_urls: Vec<String> = parse_locs(&articles_xml)
-            .into_iter()
-            .filter(|u| u.contains("/articles/"))
-            .take(MAX_ARTICLES)
-            .collect();
-
-        // Step 4: fetch metadata for each article concurrently (bounded at 8)
+        // Step 3: fetch metadata for each article concurrently (bounded at 8)
         let entries = fetch_article_metadata(article_urls, &client, self.id()).await;
 
         Ok(Manifest::new(self.id(), entries))
@@ -213,7 +213,7 @@ mod tests {
             <loc>https://www.sqlbi.com/wp-sitemap-posts-post-1.xml</loc>\n\
             <loc>https://www.sqlbi.com/wp-sitemap-taxonomies-1.xml</loc>";
         let locs = parse_locs(xml);
-        let found = locs.into_iter().find(|u| u.contains(ARTICLE_SITEMAP_SUFFIX));
+        let found = locs.into_iter().find(|u| u.contains("wp-sitemap-posts-post-1.xml"));
         assert!(found.is_some(), "should find article sitemap URL");
         assert_eq!(found.unwrap(), "https://www.sqlbi.com/wp-sitemap-posts-post-1.xml");
     }

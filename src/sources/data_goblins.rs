@@ -34,6 +34,16 @@ impl Default for DataGoblinsSource {
 struct SquarespaceCollection {
     #[serde(default)]
     items: Vec<SquarespaceItem>,
+    #[serde(default)]
+    pagination: SquarespacePagination,
+}
+
+#[derive(Deserialize, Default)]
+struct SquarespacePagination {
+    #[serde(rename = "nextPage", default)]
+    next_page: bool,
+    #[serde(rename = "nextPageOffset", default)]
+    next_page_offset: Option<i64>,
 }
 
 
@@ -88,30 +98,46 @@ impl Source for DataGoblinsSource {
 /// maps each item to a ManifestEntry. Returns an error if the HTTP request
 /// fails or the response body is not valid JSON matching the expected shape.
 async fn try_json_sync(client: &HttpClient, source_id: &str) -> Result<Vec<ManifestEntry>> {
-    let text = client.get_text(JSON_URL).await?;
-    let collection: SquarespaceCollection = serde_json::from_str(&text)?;
+    let mut all_entries: Vec<ManifestEntry> = Vec::new();
+    let mut next_url = JSON_URL.to_string();
+    let mut pages = 0;
 
-    let entries = collection.items.into_iter().map(|item| {
-        let url = if item.full_url.starts_with("http") {
-            item.full_url.clone()
-        } else {
-            format!("https://data-goblins.com{}", item.full_url)
-        };
+    loop {
+        let text = client.get_text(&next_url).await?;
+        let collection: SquarespaceCollection = serde_json::from_str(&text)?;
 
-        ManifestEntry {
-            title: item.title,
-            description: strip_html_tags(&item.excerpt).chars().take(300).collect(),
-            url: url.clone(),
-            fetch_url: Some(url),
-            source_id: source_id.to_string(),
-            section: Some("Power BI".to_string()),
-            path: None,
-            tags: item.tags,
-            last_modified: None,
+        for item in collection.items {
+            let url = if item.full_url.starts_with("http") {
+                item.full_url.clone()
+            } else {
+                format!("https://data-goblins.com{}", item.full_url)
+            };
+            all_entries.push(ManifestEntry {
+                title: item.title,
+                description: strip_html_tags(&item.excerpt).chars().take(300).collect(),
+                url: url.clone(),
+                fetch_url: Some(url),
+                source_id: source_id.to_string(),
+                section: Some("Power BI".to_string()),
+                path: None,
+                tags: item.tags,
+                last_modified: None,
+            });
         }
-    }).collect();
 
-    Ok(entries)
+        pages += 1;
+        if collection.pagination.next_page {
+            if let Some(offset) = collection.pagination.next_page_offset {
+                next_url = format!("https://data-goblins.com/power-bi/?offset={offset}&format=json");
+                continue;
+            }
+        }
+        // No more pages or safety limit (avoid infinite loops)
+        if pages >= 50 { break; }
+        break;
+    }
+
+    Ok(all_entries)
 }
 
 
