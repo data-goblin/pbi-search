@@ -1,40 +1,45 @@
+use super::{DocsError, Source};
+use crate::cache::{Manifest, ManifestEntry};
+use crate::client::HttpClient;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::{json, Value};
 use std::sync::Arc;
-use crate::cache::{Manifest, ManifestEntry};
-use crate::client::HttpClient;
-use super::{DocsError, Source};
-
 
 const MCP_ENDPOINT: &str = "https://learn.microsoft.com/api/mcp";
 const FILTER_PATHS: &[&str] = &["/power-bi/", "/fabric/", "/analysis-services/"];
 
-
 fn endpoint() -> String {
-    std::env::var("PBI_SEARCH_MS_LEARN_ENDPOINT")
-        .unwrap_or_else(|_| MCP_ENDPOINT.to_string())
+    std::env::var("PBI_SEARCH_MS_LEARN_ENDPOINT").unwrap_or_else(|_| MCP_ENDPOINT.to_string())
 }
-
 
 pub struct MsLearnSource;
 
 impl MsLearnSource {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl Default for MsLearnSource {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
-
 
 #[async_trait]
 impl Source for MsLearnSource {
-    fn id(&self) -> &str { "ms-learn" }
+    fn id(&self) -> &str {
+        "ms-learn"
+    }
 
-    fn display_name(&self) -> &str { "Microsoft Learn" }
+    fn display_name(&self) -> &str {
+        "Microsoft Learn"
+    }
 
-    fn is_remote_only(&self) -> bool { true }
+    fn is_remote_only(&self) -> bool {
+        true
+    }
 
     async fn sync(&self, _client: Arc<HttpClient>) -> Result<Manifest, DocsError> {
         // Remote-only source: returns empty manifest (never called by sync command for remote-only sources)
@@ -53,21 +58,35 @@ impl Source for MsLearnSource {
                 "arguments": { "url": url }
             }
         });
-        let resp = client.post_json(&ep, &body).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
-        let text = resp.text().await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
-        extract_text_from_sse(&text)
-            .map_err(|e| DocsError::Parse { source_id: self.id().into(), message: e.to_string() })
+        let resp = client
+            .post_json(&ep, &body)
+            .await
+            .map_err(|e| DocsError::Network {
+                source_id: self.id().into(),
+                message: e.to_string(),
+            })?;
+        let text = resp.text().await.map_err(|e| DocsError::Network {
+            source_id: self.id().into(),
+            message: e.to_string(),
+        })?;
+        extract_text_from_sse(&text).map_err(|e| DocsError::Parse {
+            source_id: self.id().into(),
+            message: e.to_string(),
+        })
     }
 }
 
 impl MsLearnSource {
     /// Search MS Learn, post-filter to relevant paths.
     /// Retries with " power bi" appended if fewer than 3 results pass the filter.
-    pub async fn search(&self, query: &str, client: &Arc<HttpClient>) -> Result<Vec<ManifestEntry>, DocsError> {
+    pub async fn search(
+        &self,
+        query: &str,
+        client: &Arc<HttpClient>,
+    ) -> Result<Vec<ManifestEntry>, DocsError> {
         let results = self.do_search(query, client).await?;
-        let filtered: Vec<_> = results.into_iter()
+        let filtered: Vec<_> = results
+            .into_iter()
             .filter(|e| FILTER_PATHS.iter().any(|p| e.url.contains(p)))
             .collect();
         if filtered.len() < 3 {
@@ -86,8 +105,11 @@ impl MsLearnSource {
         Ok(filtered)
     }
 
-
-    async fn do_search(&self, query: &str, client: &Arc<HttpClient>) -> Result<Vec<ManifestEntry>, DocsError> {
+    async fn do_search(
+        &self,
+        query: &str,
+        client: &Arc<HttpClient>,
+    ) -> Result<Vec<ManifestEntry>, DocsError> {
         let ep = endpoint();
         let _ = initialize_session(client, &ep).await;
         let body = json!({
@@ -99,16 +121,24 @@ impl MsLearnSource {
                 "arguments": { "query": query }
             }
         });
-        let resp = client.post_json(&ep, &body).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
-        let text = resp.text().await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
-        let content = extract_text_from_sse(&text)
-            .map_err(|e| DocsError::Parse { source_id: self.id().into(), message: e.to_string() })?;
+        let resp = client
+            .post_json(&ep, &body)
+            .await
+            .map_err(|e| DocsError::Network {
+                source_id: self.id().into(),
+                message: e.to_string(),
+            })?;
+        let text = resp.text().await.map_err(|e| DocsError::Network {
+            source_id: self.id().into(),
+            message: e.to_string(),
+        })?;
+        let content = extract_text_from_sse(&text).map_err(|e| DocsError::Parse {
+            source_id: self.id().into(),
+            message: e.to_string(),
+        })?;
         parse_search_results(&content, self.id())
     }
 }
-
 
 async fn initialize_session(client: &HttpClient, ep: &str) -> Result<()> {
     let body = json!({
@@ -125,7 +155,6 @@ async fn initialize_session(client: &HttpClient, ep: &str) -> Result<()> {
     Ok(())
 }
 
-
 /// Parse an SSE response body and extract the first JSON-RPC result text content.
 ///
 /// Iterates lines looking for `data: {...}` prefixed lines, parses the JSON,
@@ -138,10 +167,13 @@ pub fn extract_text_from_sse(body: &str) -> Result<String> {
         let trimmed = line.trim();
         if let Some(data) = trimmed.strip_prefix("data:") {
             let data = data.trim();
-            if data.is_empty() { continue; }
+            if data.is_empty() {
+                continue;
+            }
             let v: Value = serde_json::from_str(data)?;
             if let Some(content) = v["result"]["content"].as_array() {
-                let text = content.iter()
+                let text = content
+                    .iter()
                     .filter_map(|c| {
                         if c["type"].as_str() == Some("text") {
                             c["text"].as_str().map(String::from)
@@ -151,7 +183,9 @@ pub fn extract_text_from_sse(body: &str) -> Result<String> {
                     })
                     .collect::<Vec<_>>()
                     .join("\n");
-                if !text.is_empty() { return Ok(text); }
+                if !text.is_empty() {
+                    return Ok(text);
+                }
             }
             // Some responses embed result directly as a plain string
             if let Some(text) = v["result"].as_str() {
@@ -162,16 +196,18 @@ pub fn extract_text_from_sse(body: &str) -> Result<String> {
     // Fallback: try parsing the entire body as plain JSON
     if let Ok(v) = serde_json::from_str::<Value>(body) {
         if let Some(content) = v["result"]["content"].as_array() {
-            let text = content.iter()
+            let text = content
+                .iter()
                 .filter_map(|c| c["text"].as_str().map(String::from))
                 .collect::<Vec<_>>()
                 .join("\n");
-            if !text.is_empty() { return Ok(text); }
+            if !text.is_empty() {
+                return Ok(text);
+            }
         }
     }
     anyhow::bail!("no text content found in MCP response")
 }
-
 
 /// Parse a search result text blob (JSON array or raw markdown) into ManifestEntry items.
 ///
@@ -190,31 +226,37 @@ fn parse_search_results(content: &str, source_id: &str) -> Result<Vec<ManifestEn
             vec![]
         };
         if !items.is_empty() {
-            return Ok(items.iter().filter_map(|item| {
-                let url = item["contentUrl"].as_str()
-                    .or_else(|| item["url"].as_str())
-                    .or_else(|| item["Url"].as_str())?;
-                let title = item["title"].as_str()
-                    .or_else(|| item["Title"].as_str())
-                    .unwrap_or(url);
-                let description = item["content"].as_str()
-                    .or_else(|| item["description"].as_str())
-                    .or_else(|| item["excerpt"].as_str())
-                    .unwrap_or("");
-                // Truncate long content to a description-sized excerpt
-                let desc: String = description.chars().take(300).collect();
-                Some(ManifestEntry {
-                    title: title.to_string(),
-                    description: desc,
-                    url: url.to_string(),
-                    fetch_url: Some(url.to_string()),
-                    source_id: source_id.to_string(),
-                    section: None,
-                    path: None,
-                    tags: vec![],
-                    last_modified: None,
+            return Ok(items
+                .iter()
+                .filter_map(|item| {
+                    let url = item["contentUrl"]
+                        .as_str()
+                        .or_else(|| item["url"].as_str())
+                        .or_else(|| item["Url"].as_str())?;
+                    let title = item["title"]
+                        .as_str()
+                        .or_else(|| item["Title"].as_str())
+                        .unwrap_or(url);
+                    let description = item["content"]
+                        .as_str()
+                        .or_else(|| item["description"].as_str())
+                        .or_else(|| item["excerpt"].as_str())
+                        .unwrap_or("");
+                    // Truncate long content to a description-sized excerpt
+                    let desc: String = description.chars().take(300).collect();
+                    Some(ManifestEntry {
+                        title: title.to_string(),
+                        description: desc,
+                        url: url.to_string(),
+                        fetch_url: Some(url.to_string()),
+                        source_id: source_id.to_string(),
+                        section: None,
+                        path: None,
+                        tags: vec![],
+                        last_modified: None,
+                    })
                 })
-            }).collect());
+                .collect());
         }
     }
     // Fallback: raw text blob
@@ -231,14 +273,13 @@ fn parse_search_results(content: &str, source_id: &str) -> Result<Vec<ManifestEn
     }])
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
     use serial_test::serial;
-    use wiremock::{MockServer, Mock, ResponseTemplate};
+    use std::sync::Mutex;
     use wiremock::matchers::method;
+    use wiremock::{Mock, MockServer, ResponseTemplate};
 
     /// Global mutex to serialise env var access within a single thread.
     static ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -327,14 +368,17 @@ mod tests {
             make_entry("https://learn.microsoft.com/dotnet/csharp/intro"),
         ];
 
-        let filtered: Vec<_> = entries.iter()
+        let filtered: Vec<_> = entries
+            .iter()
             .filter(|e| FILTER_PATHS.iter().any(|p| e.url.contains(p)))
             .collect();
 
         assert_eq!(filtered.len(), 3);
         assert!(filtered.iter().any(|e| e.url.contains("/power-bi/")));
         assert!(filtered.iter().any(|e| e.url.contains("/fabric/")));
-        assert!(filtered.iter().any(|e| e.url.contains("/analysis-services/")));
+        assert!(filtered
+            .iter()
+            .any(|e| e.url.contains("/analysis-services/")));
         // Ensure unrelated paths excluded
         assert!(!filtered.iter().any(|e| e.url.contains("/azure/functions/")));
         assert!(!filtered.iter().any(|e| e.url.contains("/dotnet/")));
@@ -378,17 +422,27 @@ mod tests {
         Mock::given(method("POST"))
             .respond_with(
                 ResponseTemplate::new(200)
-                    .set_body_string(sse_response("# Power BI Overview\n\nThis is the page content."))
-                    .append_header("content-type", "text/event-stream")
+                    .set_body_string(sse_response(
+                        "# Power BI Overview\n\nThis is the page content.",
+                    ))
+                    .append_header("content-type", "text/event-stream"),
             )
             .mount(&mock_server)
             .await;
 
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri()); }
+        {
+            let _g = ENV_LOCK.lock().unwrap();
+            std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri());
+        }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
-        let result = source.fetch("https://learn.microsoft.com/power-bi/overview", client).await;
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT"); }
+        let result = source
+            .fetch("https://learn.microsoft.com/power-bi/overview", client)
+            .await;
+        {
+            let _g = ENV_LOCK.lock().unwrap();
+            std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT");
+        }
 
         let text = result.expect("fetch should succeed");
         assert!(!text.is_empty(), "returned text should not be empty");
@@ -402,30 +456,60 @@ mod tests {
 
         // Return a mix of /power-bi/ and unrelated URLs (>=3 matching so no retry)
         let body = search_sse_response(&[
-            ("https://learn.microsoft.com/power-bi/overview", "PBI Overview", "desc"),
-            ("https://learn.microsoft.com/power-bi/reports", "PBI Reports", "desc"),
-            ("https://learn.microsoft.com/power-bi/dashboards", "PBI Dashboards", "desc"),
-            ("https://learn.microsoft.com/dotnet/csharp/intro", "C# Intro", "desc"),
-            ("https://learn.microsoft.com/azure/functions/overview", "Azure Functions", "desc"),
+            (
+                "https://learn.microsoft.com/power-bi/overview",
+                "PBI Overview",
+                "desc",
+            ),
+            (
+                "https://learn.microsoft.com/power-bi/reports",
+                "PBI Reports",
+                "desc",
+            ),
+            (
+                "https://learn.microsoft.com/power-bi/dashboards",
+                "PBI Dashboards",
+                "desc",
+            ),
+            (
+                "https://learn.microsoft.com/dotnet/csharp/intro",
+                "C# Intro",
+                "desc",
+            ),
+            (
+                "https://learn.microsoft.com/azure/functions/overview",
+                "Azure Functions",
+                "desc",
+            ),
         ]);
 
         Mock::given(method("POST"))
             .respond_with(
                 ResponseTemplate::new(200)
                     .set_body_string(body)
-                    .append_header("content-type", "text/event-stream")
+                    .append_header("content-type", "text/event-stream"),
             )
             .mount(&mock_server)
             .await;
 
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri()); }
+        {
+            let _g = ENV_LOCK.lock().unwrap();
+            std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri());
+        }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
         let entries = source.search("power bi overview", &client).await;
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT"); }
+        {
+            let _g = ENV_LOCK.lock().unwrap();
+            std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT");
+        }
 
         let entries = entries.expect("search should succeed");
-        assert_eq!(entries.len(), 3, "only /power-bi/ URLs should pass the filter");
+        assert_eq!(
+            entries.len(),
+            3,
+            "only /power-bi/ URLs should pass the filter"
+        );
         assert!(entries.iter().all(|e| e.url.contains("/power-bi/")));
         assert!(!entries.iter().any(|e| e.url.contains("/dotnet/")));
         assert!(!entries.iter().any(|e| e.url.contains("/azure/")));
@@ -440,14 +524,30 @@ mod tests {
         // Each do_search sends 2 POSTs (initialize + tools/call), so the first
         // mock handles 2 requests before wiremock falls through to the second mock.
         let first_body = search_sse_response(&[
-            ("https://learn.microsoft.com/power-bi/one", "PBI One", "desc"),
+            (
+                "https://learn.microsoft.com/power-bi/one",
+                "PBI One",
+                "desc",
+            ),
             ("https://learn.microsoft.com/dotnet/two", "Dotnet", "desc"),
         ]);
         // Retry do_search: provides additional matching results.
         let second_body = search_sse_response(&[
-            ("https://learn.microsoft.com/power-bi/one", "PBI One", "desc"), // duplicate
-            ("https://learn.microsoft.com/fabric/lakehouse", "Fabric Lakehouse", "desc"),
-            ("https://learn.microsoft.com/analysis-services/overview", "AS Overview", "desc"),
+            (
+                "https://learn.microsoft.com/power-bi/one",
+                "PBI One",
+                "desc",
+            ), // duplicate
+            (
+                "https://learn.microsoft.com/fabric/lakehouse",
+                "Fabric Lakehouse",
+                "desc",
+            ),
+            (
+                "https://learn.microsoft.com/analysis-services/overview",
+                "AS Overview",
+                "desc",
+            ),
         ]);
 
         // Matches exactly the first 2 POSTs (init + search for the initial query).
@@ -455,7 +555,7 @@ mod tests {
             .respond_with(
                 ResponseTemplate::new(200)
                     .set_body_string(first_body)
-                    .append_header("content-type", "text/event-stream")
+                    .append_header("content-type", "text/event-stream"),
             )
             .up_to_n_times(2)
             .mount(&mock_server)
@@ -466,23 +566,29 @@ mod tests {
             .respond_with(
                 ResponseTemplate::new(200)
                     .set_body_string(second_body)
-                    .append_header("content-type", "text/event-stream")
+                    .append_header("content-type", "text/event-stream"),
             )
             .mount(&mock_server)
             .await;
 
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri()); }
+        {
+            let _g = ENV_LOCK.lock().unwrap();
+            std::env::set_var("PBI_SEARCH_MS_LEARN_ENDPOINT", mock_server.uri());
+        }
         let client = Arc::new(HttpClient::new(10).unwrap());
         let source = MsLearnSource::new();
         let entries = source.search("something obscure", &client).await;
-        { let _g = ENV_LOCK.lock().unwrap(); std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT"); }
+        {
+            let _g = ENV_LOCK.lock().unwrap();
+            std::env::remove_var("PBI_SEARCH_MS_LEARN_ENDPOINT");
+        }
 
         let entries = entries.expect("search should succeed");
         // Should have results from both calls, deduped; all must pass the filter.
         assert!(!entries.is_empty(), "should have at least one result");
-        assert!(entries.iter().all(|e|
-            FILTER_PATHS.iter().any(|p| e.url.contains(p))
-        ));
+        assert!(entries
+            .iter()
+            .all(|e| FILTER_PATHS.iter().any(|p| e.url.contains(p))));
     }
 
     // #endregion

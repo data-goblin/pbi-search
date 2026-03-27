@@ -6,11 +6,10 @@ use termcolor::{Color, ColorChoice, ColorSpec, StandardStream, WriteColor};
 use crate::cache::{is_stale, load_config, manifest_exists, read_manifest, ManifestEntry};
 use crate::cli::SearchArgs;
 use crate::client::HttpClient;
-use crate::scorer::{search, tokenise, ScoredEntry};
-use crate::sources::{all_sources, DocsError};
-use crate::sources::ms_learn::MsLearnSource;
 use crate::markdown::excerpt_window;
-
+use crate::scorer::{search, tokenise, ScoredEntry};
+use crate::sources::ms_learn::MsLearnSource;
+use crate::sources::{all_sources, DocsError};
 
 pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
     let config = load_config();
@@ -51,11 +50,16 @@ pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
             println!("{}", serde_json::to_string_pretty(&err)?);
             return Ok(1);
         }
-        if !args.quiet { eprintln!("First run — syncing sources..."); }
-        crate::cmd::sync::run(crate::cli::SyncArgs {
-            source: non_remote_ids.clone(),
-            descriptions: false,
-        }, Arc::clone(&client))
+        if !args.quiet {
+            eprintln!("First run — syncing sources...");
+        }
+        crate::cmd::sync::run(
+            crate::cli::SyncArgs {
+                source: non_remote_ids.clone(),
+                descriptions: false,
+            },
+            Arc::clone(&client),
+        )
         .await?;
     }
 
@@ -76,10 +80,7 @@ pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
             let ms = MsLearnSource::new();
             match ms.search(&args.query, &client).await {
                 Ok(entries) => all_entries.extend(entries),
-                Err(DocsError::Network {
-                    source_id,
-                    message,
-                }) => {
+                Err(DocsError::Network { source_id, message }) => {
                     warnings.push(format!("{source_id}: network error -- {message}"));
                 }
                 Err(e) => warnings.push(format!("{id}: {e}")),
@@ -199,7 +200,6 @@ pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
     Ok(0)
 }
 
-
 fn print_human_results(
     results: &[(ScoredEntry, Option<String>)],
     query: &str,
@@ -225,11 +225,13 @@ fn print_human_results(
         stdout.reset()?;
 
         // Excerpt or description
-        let desc = excerpt.as_deref().or(if scored.entry.description.is_empty() {
-            None
-        } else {
-            Some(scored.entry.description.as_str())
-        });
+        let desc = excerpt
+            .as_deref()
+            .or(if scored.entry.description.is_empty() {
+                None
+            } else {
+                Some(scored.entry.description.as_str())
+            });
         if let Some(d) = desc {
             let short: String = d.chars().take(120).collect();
             writeln!(stdout, "  {:14}{}", "", short)?;

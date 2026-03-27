@@ -12,13 +12,16 @@ pub fn extract_section(markdown: &str, heading: &str) -> Option<String> {
         stripped.to_lowercase() == heading_lower
     })?;
     let level = lines[start].chars().take_while(|c| *c == '#').count();
-    let end = lines[start + 1..].iter().position(|l| {
-        let count = l.chars().take_while(|c| *c == '#').count();
-        count > 0 && count <= level
-    }).map(|i| start + 1 + i).unwrap_or(lines.len());
+    let end = lines[start + 1..]
+        .iter()
+        .position(|l| {
+            let count = l.chars().take_while(|c| *c == '#').count();
+            count > 0 && count <= level
+        })
+        .map(|i| start + 1 + i)
+        .unwrap_or(lines.len());
     Some(lines[start..end].join("\n"))
 }
-
 
 /// Truncate to N Unicode scalar values.
 ///
@@ -34,7 +37,6 @@ pub fn truncate_chars(s: &str, max: usize) -> (String, bool) {
     }
 }
 
-
 /// Find a window of approximately `window` chars around the first occurrence of any query term.
 ///
 /// Searches for the earliest occurrence of any term (case-insensitive). Returns
@@ -46,7 +48,8 @@ pub fn excerpt_window(text: &str, terms: &[String], window: usize) -> String {
     let chars: Vec<char> = text.chars().collect();
 
     // Find earliest byte offset of any term, then convert to char index.
-    let char_pos = terms.iter()
+    let char_pos = terms
+        .iter()
         .filter_map(|t| text_lower.find(t.as_str()))
         .min()
         .map(|byte_pos| text[..byte_pos].chars().count())
@@ -64,7 +67,6 @@ pub fn excerpt_window(text: &str, terms: &[String], window: usize) -> String {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,15 +75,24 @@ mod tests {
     fn test_extract_section_finds_h2() {
         let md = "## Foo\nfoo content\n## Bar\nbar content";
         let result = extract_section(md, "Foo").expect("should find Foo section");
-        assert!(result.contains("foo content"), "expected foo content, got: {result}");
-        assert!(!result.contains("bar"), "should not include Bar section content");
+        assert!(
+            result.contains("foo content"),
+            "expected foo content, got: {result}"
+        );
+        assert!(
+            !result.contains("bar"),
+            "should not include Bar section content"
+        );
     }
 
     #[test]
     fn test_extract_section_case_insensitive() {
         let md = "## FOO\nsome text\n## Other\nother text";
         let result = extract_section(md, "foo").expect("should find FOO with lowercase query");
-        assert!(result.contains("some text"), "expected section body, got: {result}");
+        assert!(
+            result.contains("some text"),
+            "expected section body, got: {result}"
+        );
     }
 
     #[test]
@@ -117,7 +128,10 @@ mod tests {
         let text = "The quick brown fox jumps over the lazy dog";
         let terms = vec!["fox".to_string()];
         let result = excerpt_window(text, &terms, 20);
-        assert!(result.contains("fox"), "expected 'fox' in excerpt, got: {result}");
+        assert!(
+            result.contains("fox"),
+            "expected 'fox' in excerpt, got: {result}"
+        );
     }
 
     #[test]
@@ -125,6 +139,9 @@ mod tests {
         let text = "aaaaabbbbbcccccdddddeeeee the term is here and more text follows";
         let terms = vec!["term".to_string()];
         let result = excerpt_window(text, &terms, 20);
-        assert!(result.starts_with('\u{2026}'), "expected ellipsis prefix, got: {result}");
+        assert!(
+            result.starts_with('\u{2026}'),
+            "expected ellipsis prefix, got: {result}"
+        );
     }
 }

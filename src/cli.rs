@@ -1,8 +1,13 @@
-use clap::{Parser, Subcommand, Args};
+use clap::{Args, Parser, Subcommand};
 
 #[allow(dead_code)]
 pub const SOURCE_IDS: &[&str] = &[
-    "te-docs", "ms-learn", "dax-guide", "te-blog", "sqlbi", "data-goblins",
+    "te-docs",
+    "ms-learn",
+    "dax-guide",
+    "te-blog",
+    "sqlbi",
+    "data-goblins",
 ];
 
 #[derive(Parser)]
@@ -32,7 +37,6 @@ pub struct Cli {
     pub command: Commands,
 }
 
-
 #[derive(Subcommand)]
 pub enum Commands {
     Search(SearchArgs),
@@ -40,7 +44,6 @@ pub enum Commands {
     Sync(SyncArgs),
     Sources(SourcesArgs),
 }
-
 
 #[derive(Args)]
 #[command(
@@ -79,7 +82,6 @@ pub struct SearchArgs {
     pub quiet: bool,
 }
 
-
 #[derive(Args)]
 #[command(
     about = "Fetch a document or blog post as markdown",
@@ -114,7 +116,6 @@ pub struct FetchArgs {
     pub json: bool,
 }
 
-
 #[derive(Args)]
 #[command(
     about = "Sync (refresh) the local manifest cache for one or more sources",
@@ -140,7 +141,6 @@ pub struct SyncArgs {
     #[arg(long)]
     pub descriptions: bool,
 }
-
 
 #[derive(Args)]
 #[command(

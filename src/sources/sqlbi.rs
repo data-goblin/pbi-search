@@ -1,50 +1,61 @@
-use async_trait::async_trait;
-use std::sync::Arc;
+use super::{DocsError, Source};
 use crate::cache::{Manifest, ManifestEntry};
 use crate::client::HttpClient;
 use crate::html::page_to_markdown;
-use super::{DocsError, Source};
-
+use async_trait::async_trait;
+use std::sync::Arc;
 
 //region Variables
 
 const SITEMAP_INDEX_URL: &str = "https://www.sqlbi.com/sitemap.xml";
 // Include articles (technical) and whitepapers; skip personal blogposts
 const CONTENT_SITEMAPS: &[&str] = &[
-    "wp-sitemap-posts-post-1.xml",       // 350+ technical articles at /articles/
+    "wp-sitemap-posts-post-1.xml", // 350+ technical articles at /articles/
     "wp-sitemap-posts-whitepaper-1.xml", // ~16 whitepapers
 ];
 
 //endregion
-
 
 //region Structs
 
 pub struct SqlbiSource;
 
 impl SqlbiSource {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl Default for SqlbiSource {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 //endregion
-
 
 //region Source impl
 
 #[async_trait]
 impl Source for SqlbiSource {
-    fn id(&self) -> &str { "sqlbi" }
+    fn id(&self) -> &str {
+        "sqlbi"
+    }
 
-    fn display_name(&self) -> &str { "SQLBI" }
+    fn display_name(&self) -> &str {
+        "SQLBI"
+    }
 
     async fn sync(&self, client: Arc<HttpClient>) -> Result<Manifest, DocsError> {
         // Step 1: fetch sitemap index
-        let index_xml = client.get_text(SITEMAP_INDEX_URL).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
+        let index_xml =
+            client
+                .get_text(SITEMAP_INDEX_URL)
+                .await
+                .map_err(|e| DocsError::Network {
+                    source_id: self.id().into(),
+                    message: e.to_string(),
+                })?;
 
         // Step 2: collect URLs from all relevant content sitemaps
         let all_sitemap_urls = parse_locs(&index_xml);
@@ -62,7 +73,8 @@ impl Source for SqlbiSource {
             }
         }
 
-        let entries: Vec<ManifestEntry> = article_urls.into_iter()
+        let entries: Vec<ManifestEntry> = article_urls
+            .into_iter()
             .map(|url| entry_from_url(&url, self.id()))
             .collect();
 
@@ -70,14 +82,15 @@ impl Source for SqlbiSource {
     }
 
     async fn fetch(&self, url: &str, client: Arc<HttpClient>) -> Result<String, DocsError> {
-        let html = client.get_text(url).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
+        let html = client.get_text(url).await.map_err(|e| DocsError::Network {
+            source_id: self.id().into(),
+            message: e.to_string(),
+        })?;
         Ok(page_to_markdown(&html, self.id()))
     }
 }
 
 //endregion
-
 
 //region Functions
 
@@ -92,21 +105,26 @@ fn parse_locs(xml: &str) -> Vec<String> {
         .filter_map(|chunk| {
             let end = chunk.find("</loc>")?;
             let url = chunk[..end].trim().to_string();
-            if url.is_empty() { None } else { Some(url) }
+            if url.is_empty() {
+                None
+            } else {
+                Some(url)
+            }
         })
         .collect()
 }
-
 
 /// Build a manifest entry from a SQLBI URL without fetching the page.
 /// Title is derived from the URL slug (e.g. /articles/understanding-dax-query-plans/ →
 /// "Understanding Dax Query Plans"). Description is left empty.
 fn entry_from_url(url: &str, source_id: &str) -> ManifestEntry {
-    let slug = url.trim_end_matches('/')
+    let slug = url
+        .trim_end_matches('/')
         .rsplit('/')
         .next()
         .unwrap_or("article");
-    let title = slug.replace('-', " ")
+    let title = slug
+        .replace('-', " ")
         .split_whitespace()
         .map(|w| {
             let mut c = w.chars();
@@ -117,7 +135,11 @@ fn entry_from_url(url: &str, source_id: &str) -> ManifestEntry {
         })
         .collect::<Vec<_>>()
         .join(" ");
-    let section = if url.contains("/whitepapers/") { "Whitepapers" } else { "Articles" };
+    let section = if url.contains("/whitepapers/") {
+        "Whitepapers"
+    } else {
+        "Articles"
+    };
 
     ManifestEntry {
         title,
@@ -133,7 +155,6 @@ fn entry_from_url(url: &str, source_id: &str) -> ManifestEntry {
 }
 
 //endregion
-
 
 //region Tests
 
@@ -169,15 +190,23 @@ mod tests {
             <loc>https://www.sqlbi.com/wp-sitemap-posts-post-1.xml</loc>\n\
             <loc>https://www.sqlbi.com/wp-sitemap-taxonomies-1.xml</loc>";
         let locs = parse_locs(xml);
-        let found = locs.into_iter().find(|u| u.contains("wp-sitemap-posts-post-1.xml"));
+        let found = locs
+            .into_iter()
+            .find(|u| u.contains("wp-sitemap-posts-post-1.xml"));
         assert!(found.is_some(), "should find article sitemap URL");
-        assert_eq!(found.unwrap(), "https://www.sqlbi.com/wp-sitemap-posts-post-1.xml");
+        assert_eq!(
+            found.unwrap(),
+            "https://www.sqlbi.com/wp-sitemap-posts-post-1.xml"
+        );
     }
 
     #[test]
     fn test_title_strip() {
         let raw = "DAX Guide to Power BI - SQLBI";
-        let stripped = raw.trim_end_matches(" - SQLBI").trim_end_matches(" | SQLBI").to_string();
+        let stripped = raw
+            .trim_end_matches(" - SQLBI")
+            .trim_end_matches(" | SQLBI")
+            .to_string();
         assert_eq!(stripped, "DAX Guide to Power BI");
     }
 }

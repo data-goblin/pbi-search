@@ -1,35 +1,45 @@
-use anyhow::Result;
-use async_trait::async_trait;
-use std::sync::Arc;
+use super::{DocsError, Source};
 use crate::cache::{Manifest, ManifestEntry};
 use crate::client::HttpClient;
 use crate::html::page_to_markdown;
-use super::{DocsError, Source};
-
+use anyhow::Result;
+use async_trait::async_trait;
+use std::sync::Arc;
 
 const SITEMAP_URL: &str = "https://dax.guide/wp-sitemap-posts-post-1.xml";
-
 
 pub struct DaxGuideSource;
 
 impl DaxGuideSource {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl Default for DaxGuideSource {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
-
 
 #[async_trait]
 impl Source for DaxGuideSource {
-    fn id(&self) -> &str { "dax-guide" }
+    fn id(&self) -> &str {
+        "dax-guide"
+    }
 
-    fn display_name(&self) -> &str { "DAX.guide" }
+    fn display_name(&self) -> &str {
+        "DAX.guide"
+    }
 
     async fn sync(&self, client: Arc<HttpClient>) -> Result<Manifest, DocsError> {
-        let xml = client.get_text(SITEMAP_URL).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
+        let xml = client
+            .get_text(SITEMAP_URL)
+            .await
+            .map_err(|e| DocsError::Network {
+                source_id: self.id().into(),
+                message: e.to_string(),
+            })?;
         let entries: Vec<ManifestEntry> = parse_sitemap_urls(&xml)
             .into_iter()
             .map(|url| entry_from_url(&url, self.id()))
@@ -38,12 +48,13 @@ impl Source for DaxGuideSource {
     }
 
     async fn fetch(&self, url: &str, client: Arc<HttpClient>) -> Result<String, DocsError> {
-        let html = client.get_text(url).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
+        let html = client.get_text(url).await.map_err(|e| DocsError::Network {
+            source_id: self.id().into(),
+            message: e.to_string(),
+        })?;
         Ok(page_to_markdown(&html, self.id()))
     }
 }
-
 
 fn parse_sitemap_urls(xml: &str) -> Vec<String> {
     // Split on <loc> tag to handle both newline-separated and inline XML
@@ -52,17 +63,21 @@ fn parse_sitemap_urls(xml: &str) -> Vec<String> {
         .filter_map(|chunk| {
             let end = chunk.find("</loc>")?;
             let url = chunk[..end].trim().to_string();
-            if url.is_empty() { None } else { Some(url) }
+            if url.is_empty() {
+                None
+            } else {
+                Some(url)
+            }
         })
         .filter(|url| url.starts_with("https://dax.guide/") && !url.ends_with("dax.guide/"))
         .collect()
 }
 
-
 /// Build a manifest entry from a dax.guide URL without fetching the page.
 /// Function name is derived from the URL slug (e.g. /calculate/ → CALCULATE).
 fn entry_from_url(url: &str, source_id: &str) -> ManifestEntry {
-    let name = url.trim_end_matches('/')
+    let name = url
+        .trim_end_matches('/')
         .rsplit('/')
         .next()
         .unwrap_or("unknown")
@@ -80,7 +95,6 @@ fn entry_from_url(url: &str, source_id: &str) -> ManifestEntry {
         last_modified: None,
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -112,7 +126,8 @@ mod tests {
     #[test]
     fn test_function_name_from_url() {
         let url = "https://dax.guide/calculate/";
-        let name = url.trim_end_matches('/')
+        let name = url
+            .trim_end_matches('/')
             .rsplit('/')
             .next()
             .unwrap_or("unknown")

@@ -1,13 +1,12 @@
+use super::{DocsError, Source};
+use crate::cache::{Manifest, ManifestEntry};
+use crate::client::HttpClient;
+use crate::html::page_to_markdown;
 use anyhow::Result;
 use async_trait::async_trait;
 use scraper::{Html, Selector};
 use serde::Deserialize;
 use std::sync::Arc;
-use crate::cache::{Manifest, ManifestEntry};
-use crate::client::HttpClient;
-use crate::html::page_to_markdown;
-use super::{DocsError, Source};
-
 
 //region Variables
 
@@ -16,19 +15,21 @@ const JSON_URL: &str = "https://data-goblins.com/power-bi/?format=json";
 
 //endregion
 
-
 //region Structs
 
 pub struct DataGoblinsSource;
 
 impl DataGoblinsSource {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl Default for DataGoblinsSource {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
-
 
 #[derive(Deserialize)]
 struct SquarespaceCollection {
@@ -46,7 +47,6 @@ struct SquarespacePagination {
     next_page_offset: Option<i64>,
 }
 
-
 #[derive(Deserialize)]
 struct SquarespaceItem {
     #[serde(default)]
@@ -61,14 +61,17 @@ struct SquarespaceItem {
 
 //endregion
 
-
 //region Source impl
 
 #[async_trait]
 impl Source for DataGoblinsSource {
-    fn id(&self) -> &str { "data-goblins" }
+    fn id(&self) -> &str {
+        "data-goblins"
+    }
 
-    fn display_name(&self) -> &str { "Data Goblins" }
+    fn display_name(&self) -> &str {
+        "Data Goblins"
+    }
 
     async fn sync(&self, client: Arc<HttpClient>) -> Result<Manifest, DocsError> {
         // Try JSON API first; fall back to HTML scraping if it fails
@@ -81,14 +84,15 @@ impl Source for DataGoblinsSource {
     }
 
     async fn fetch(&self, url: &str, client: Arc<HttpClient>) -> Result<String, DocsError> {
-        let html = client.get_text(url).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
+        let html = client.get_text(url).await.map_err(|e| DocsError::Network {
+            source_id: self.id().into(),
+            message: e.to_string(),
+        })?;
         Ok(page_to_markdown(&html, self.id()))
     }
 }
 
 //endregion
-
 
 //region Functions
 
@@ -128,30 +132,36 @@ async fn try_json_sync(client: &HttpClient, source_id: &str) -> Result<Vec<Manif
         pages += 1;
         if collection.pagination.next_page {
             if let Some(offset) = collection.pagination.next_page_offset {
-                next_url = format!("https://data-goblins.com/power-bi/?offset={offset}&format=json");
+                next_url =
+                    format!("https://data-goblins.com/power-bi/?offset={offset}&format=json");
                 continue;
             }
         }
         // No more pages or safety limit (avoid infinite loops)
-        if pages >= 50 { break; }
+        if pages >= 50 {
+            break;
+        }
         break;
     }
 
     Ok(all_entries)
 }
 
-
 /// Build a manifest by scraping article links from the HTML index page.
 ///
 /// Fetches `INDEX_URL` and delegates parsing to `parse_html_index`. Returns a
 /// DocsError::Network if the HTTP request fails.
 async fn html_sync(client: &HttpClient, source_id: &str) -> Result<Vec<ManifestEntry>, DocsError> {
-    let html = client.get_text(INDEX_URL).await
-        .map_err(|e| DocsError::Network { source_id: source_id.into(), message: e.to_string() })?;
+    let html = client
+        .get_text(INDEX_URL)
+        .await
+        .map_err(|e| DocsError::Network {
+            source_id: source_id.into(),
+            message: e.to_string(),
+        })?;
     let entries = parse_html_index(&html, source_id);
     Ok(entries)
 }
-
 
 /// Parse article links from a Squarespace blog index HTML page.
 ///
@@ -162,14 +172,24 @@ pub fn parse_html_index(html: &str, source_id: &str) -> Vec<ManifestEntry> {
     let doc = Html::parse_document(html);
     let mut entries = Vec::new();
 
-    for sel_str in &["article h1 a", "article h2 a", ".blog-title a", ".entry-title a", "h2.entry-title a"] {
-        let Ok(sel) = Selector::parse(sel_str) else { continue };
+    for sel_str in &[
+        "article h1 a",
+        "article h2 a",
+        ".blog-title a",
+        ".entry-title a",
+        "h2.entry-title a",
+    ] {
+        let Ok(sel) = Selector::parse(sel_str) else {
+            continue;
+        };
 
         for el in doc.select(&sel) {
             let title = el.text().collect::<String>().trim().to_string();
             let href = el.value().attr("href").unwrap_or("").to_string();
 
-            if title.is_empty() || href.is_empty() { continue; }
+            if title.is_empty() || href.is_empty() {
+                continue;
+            }
 
             let url = if href.starts_with("http") {
                 href
@@ -191,12 +211,13 @@ pub fn parse_html_index(html: &str, source_id: &str) -> Vec<ManifestEntry> {
         }
 
         // Stop at the first selector that produced results
-        if !entries.is_empty() { break; }
+        if !entries.is_empty() {
+            break;
+        }
     }
 
     entries
 }
-
 
 /// Strip HTML tags from a string by parsing it as a fragment and joining text nodes.
 ///
@@ -211,7 +232,6 @@ fn strip_html_tags(html: &str) -> String {
 }
 
 //endregion
-
 
 //region Tests
 
@@ -233,7 +253,10 @@ mod tests {
         assert_eq!(collection.items[0].title, "Post One");
         assert_eq!(collection.items[0].full_url, "/power-bi/post-one");
         assert_eq!(collection.items[1].title, "Post Two");
-        assert_eq!(collection.items[1].full_url, "https://data-goblins.com/power-bi/post-two");
+        assert_eq!(
+            collection.items[1].full_url,
+            "https://data-goblins.com/power-bi/post-two"
+        );
     }
 
     #[test]

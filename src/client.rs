@@ -2,11 +2,9 @@ use anyhow::Result;
 use reqwest::{Client, ClientBuilder, Response};
 use std::time::Duration;
 
-
 pub struct HttpClient {
     inner: Client,
 }
-
 
 impl HttpClient {
     pub fn new(timeout_secs: u64) -> Result<Self> {
@@ -50,13 +48,15 @@ impl HttpClient {
         if let Some(t) = token {
             req = req.header("Authorization", format!("Bearer {t}"));
         }
-        req = req.header("Accept", "application/vnd.github+json")
-                 .header("X-GitHub-Api-Version", "2022-11-28");
+        req = req
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28");
         Ok(req.send().await?.text().await?)
     }
 
     pub async fn post_json(&self, url: &str, body: &serde_json::Value) -> Result<Response> {
-        Ok(self.inner
+        Ok(self
+            .inner
             .post(url)
             .header("content-type", "application/json")
             .header("accept", "application/json, text/event-stream")

@@ -6,8 +6,10 @@ use crate::cache::{is_stale, load_config, read_manifest};
 use crate::cli::SourcesArgs;
 use crate::sources::all_sources;
 
-
-pub async fn run(args: SourcesArgs, _client: std::sync::Arc<crate::client::HttpClient>) -> Result<i32> {
+pub async fn run(
+    args: SourcesArgs,
+    _client: std::sync::Arc<crate::client::HttpClient>,
+) -> Result<i32> {
     let config = load_config();
     let sources = all_sources();
 
@@ -77,11 +79,8 @@ pub async fn run(args: SourcesArgs, _client: std::sync::Arc<crate::client::HttpC
                     .signed_duration_since(m.synced_at)
                     .num_days();
                 if stale {
-                    stdout.set_color(
-                        ColorSpec::new()
-                            .set_fg(Some(Color::Yellow))
-                            .set_bold(true),
-                    )?;
+                    stdout
+                        .set_color(ColorSpec::new().set_fg(Some(Color::Yellow)).set_bold(true))?;
                     write!(stdout, "synced {} days ago  [STALE]", age_days)?;
                 } else {
                     stdout.set_color(ColorSpec::new().set_fg(Some(Color::Green)))?;

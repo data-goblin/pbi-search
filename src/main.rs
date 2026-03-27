@@ -1,17 +1,16 @@
-mod cli;
-mod cmd;
-mod client;
 mod cache;
-mod sources;
+mod cli;
+mod client;
+mod cmd;
 mod html;
 mod markdown;
 mod scorer;
+mod sources;
 
 use anyhow::Result;
 use clap::Parser;
 use cli::{Cli, Commands};
 use std::sync::Arc;
-
 
 #[tokio::main]
 async fn main() {
@@ -23,7 +22,6 @@ async fn main() {
         std::process::exit(code);
     }
 }
-
 
 async fn run() -> Result<i32> {
     let config = cache::load_config();

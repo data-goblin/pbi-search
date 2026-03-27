@@ -3,7 +3,6 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-
 /// A single document entry in a source manifest.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ManifestEntry {
@@ -17,7 +16,6 @@ pub struct ManifestEntry {
     pub tags: Vec<String>,
     pub last_modified: Option<DateTime<Utc>>,
 }
-
 
 /// The manifest for one source.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -36,7 +34,6 @@ impl Manifest {
         }
     }
 }
-
 
 /// Configuration loaded from config.json.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -57,21 +54,34 @@ pub struct Config {
     pub default_sources: Vec<String>,
 }
 
+fn default_http_timeout() -> u64 {
+    30
+}
 
-fn default_http_timeout() -> u64 { 30 }
+fn default_max_results() -> usize {
+    10
+}
 
-fn default_max_results() -> usize { 10 }
-
-fn default_stale_days() -> u64 { 7 }
+fn default_stale_days() -> u64 {
+    7
+}
 
 fn default_ms_learn_filter_paths() -> Vec<String> {
-    vec!["/power-bi/".into(), "/fabric/".into(), "/analysis-services/".into()]
+    vec![
+        "/power-bi/".into(),
+        "/fabric/".into(),
+        "/analysis-services/".into(),
+    ]
 }
 
 fn default_sources() -> Vec<String> {
-    vec!["te-docs".into(), "ms-learn".into(), "dax-guide".into(), "te-blog".into()]
+    vec![
+        "te-docs".into(),
+        "ms-learn".into(),
+        "dax-guide".into(),
+        "te-blog".into(),
+    ]
 }
-
 
 pub fn config_dir() -> PathBuf {
     if let Ok(val) = std::env::var("PBI_SEARCH_CONFIG_DIR") {
@@ -89,7 +99,6 @@ fn manifests_dir() -> PathBuf {
 fn manifest_path(source_id: &str) -> PathBuf {
     manifests_dir().join(format!("{source_id}.json"))
 }
-
 
 pub fn load_config() -> Config {
     let path = config_dir().join("config.json");

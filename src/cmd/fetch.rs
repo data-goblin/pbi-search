@@ -6,7 +6,6 @@ use crate::client::HttpClient;
 use crate::markdown::{extract_section, truncate_chars};
 use crate::sources::find_source;
 
-
 pub async fn run(args: FetchArgs, client: Arc<HttpClient>) -> Result<i32> {
     let (source_id, fetch_url) = detect_source_and_url(&args.url_or_path);
 
@@ -72,7 +71,6 @@ pub async fn run(args: FetchArgs, client: Arc<HttpClient>) -> Result<i32> {
 
     Ok(0)
 }
-
 
 /// Detect which source to use and normalise the URL.
 ///

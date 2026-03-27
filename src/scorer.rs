@@ -1,6 +1,5 @@
 use crate::cache::ManifestEntry;
 
-
 /// A scored search result.
 #[derive(Debug, Clone)]
 pub struct ScoredEntry {
@@ -9,16 +8,13 @@ pub struct ScoredEntry {
     pub normalised_score: f64,
 }
 
-
 static STOP_WORDS: &[&str] = &[
-    "a", "an", "the", "and", "or", "but", "in", "on", "at", "to", "for",
-    "of", "with", "by", "from", "is", "are", "was", "were", "be", "been",
-    "has", "have", "had", "do", "does", "did", "will", "would", "could",
-    "should", "may", "might", "it", "its", "this", "that", "these", "those",
-    "i", "you", "he", "she", "we", "they", "what", "which", "who", "how",
-    "when", "where", "not", "no", "all", "as", "if", "so",
+    "a", "an", "the", "and", "or", "but", "in", "on", "at", "to", "for", "of", "with", "by",
+    "from", "is", "are", "was", "were", "be", "been", "has", "have", "had", "do", "does", "did",
+    "will", "would", "could", "should", "may", "might", "it", "its", "this", "that", "these",
+    "those", "i", "you", "he", "she", "we", "they", "what", "which", "who", "how", "when", "where",
+    "not", "no", "all", "as", "if", "so",
 ];
-
 
 /// Tokenise text into lowercase alphanum tokens, filtering stop words and single chars.
 ///
@@ -32,7 +28,6 @@ pub fn tokenise(text: &str) -> Vec<String> {
         .collect()
 }
 
-
 /// Score a single entry against a list of pre-tokenised query terms.
 ///
 /// Scoring weights:
@@ -42,14 +37,17 @@ pub fn tokenise(text: &str) -> Vec<String> {
 /// - Per-term stemmed description match (same normalisation): +0.5 * (matches * 5) / (len + 5)
 /// - Per-term tag substring match: +1.5
 pub fn score_entry(entry: &ManifestEntry, query_terms: &[String]) -> f64 {
-    if query_terms.is_empty() { return 0.0; }
+    if query_terms.is_empty() {
+        return 0.0;
+    }
     let title_lower = entry.title.to_lowercase();
     let desc_tokens = tokenise(&entry.description);
     let title_tokens = tokenise(&entry.title);
     let desc_len = (desc_tokens.len() as f64).max(1.0);
 
     let stemmer = rust_stemmers::Stemmer::create(rust_stemmers::Algorithm::English);
-    let desc_stems: Vec<String> = desc_tokens.iter()
+    let desc_stems: Vec<String> = desc_tokens
+        .iter()
         .map(|t| stemmer.stem(t).to_string())
         .collect();
 
@@ -67,11 +65,17 @@ pub fn score_entry(entry: &ManifestEntry, query_terms: &[String]) -> f64 {
             score += 2.0;
         }
         // Description word match — BM25-style length normalisation (k1 approximation = 5)
-        let desc_matches = desc_tokens.iter().filter(|t| t.as_str() == term.as_str()).count() as f64;
+        let desc_matches = desc_tokens
+            .iter()
+            .filter(|t| t.as_str() == term.as_str())
+            .count() as f64;
         score += (desc_matches * 5.0) / (desc_len + 5.0);
         // Stemmed description match
         let stemmed_term = stemmer.stem(term).to_string();
-        let stem_matches = desc_stems.iter().filter(|s| s.as_str() == stemmed_term.as_str()).count() as f64;
+        let stem_matches = desc_stems
+            .iter()
+            .filter(|s| s.as_str() == stemmed_term.as_str())
+            .count() as f64;
         score += (stem_matches * 5.0) / (desc_len + 5.0) * 0.5;
         // Tag match
         for tag in &entry.tags {
@@ -84,7 +88,6 @@ pub fn score_entry(entry: &ManifestEntry, query_terms: &[String]) -> f64 {
     score
 }
 
-
 /// Score all entries against query, normalise per source, return top N sorted by normalised score.
 ///
 /// Entries with score == 0.0 are excluded. Per-source normalisation divides each
@@ -92,28 +95,38 @@ pub fn score_entry(entry: &ManifestEntry, query_terms: &[String]) -> f64 {
 /// so inter-source results are compared on a 0–1 scale per source.
 pub fn search(entries: &[ManifestEntry], query: &str, limit: usize) -> Vec<ScoredEntry> {
     let terms = tokenise(query);
-    if terms.is_empty() { return vec![]; }
+    if terms.is_empty() {
+        return vec![];
+    }
 
-    let mut scored: Vec<ScoredEntry> = entries.iter()
+    let mut scored: Vec<ScoredEntry> = entries
+        .iter()
         .map(|e| {
             let s = score_entry(e, &terms);
-            ScoredEntry { entry: e.clone(), score: s, normalised_score: 0.0 }
+            ScoredEntry {
+                entry: e.clone(),
+                score: s,
+                normalised_score: 0.0,
+            }
         })
         .filter(|s| s.score > 0.0)
         .collect();
 
     // Per-source normalisation — only for sources with at least one positive score
-    let sources: std::collections::HashSet<String> = scored.iter()
-        .map(|s| s.entry.source_id.clone())
-        .collect();
+    let sources: std::collections::HashSet<String> =
+        scored.iter().map(|s| s.entry.source_id.clone()).collect();
 
     for source_id in &sources {
-        let max = scored.iter()
+        let max = scored
+            .iter()
             .filter(|s| &s.entry.source_id == source_id)
             .map(|s| s.score)
             .fold(0.0_f64, f64::max);
         if max > 0.0 {
-            for s in scored.iter_mut().filter(|s| &s.entry.source_id == source_id) {
+            for s in scored
+                .iter_mut()
+                .filter(|s| &s.entry.source_id == source_id)
+            {
                 s.normalised_score = s.score / max;
             }
         }
@@ -127,7 +140,6 @@ pub fn search(entries: &[ManifestEntry], query: &str, limit: usize) -> Vec<Score
     scored.truncate(limit);
     scored
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -151,7 +163,10 @@ mod tests {
     #[test]
     fn test_tokenise_removes_stop_words() {
         let result = tokenise("the quick brown fox");
-        assert!(!result.contains(&"the".to_string()), "stop word 'the' should be removed");
+        assert!(
+            !result.contains(&"the".to_string()),
+            "stop word 'the' should be removed"
+        );
         assert!(result.contains(&"quick".to_string()));
         assert!(result.contains(&"brown".to_string()));
         assert!(result.contains(&"fox".to_string()));
@@ -165,7 +180,11 @@ mod tests {
 
     #[test]
     fn test_score_entry_title_exact_phrase() {
-        let entry = make_entry("Creating Measures in DAX", "learn how to create measures", &[]);
+        let entry = make_entry(
+            "Creating Measures in DAX",
+            "learn how to create measures",
+            &[],
+        );
         let terms = tokenise("creating measures");
         let score = score_entry(&entry, &terms);
         assert!(score > 0.0, "expected positive score, got {score}");
@@ -173,7 +192,11 @@ mod tests {
 
     #[test]
     fn test_score_entry_zero_for_no_match() {
-        let entry = make_entry("Filter Context Basics", "understanding filter context in power bi", &[]);
+        let entry = make_entry(
+            "Filter Context Basics",
+            "understanding filter context in power bi",
+            &[],
+        );
         let terms = tokenise("xyzzy");
         let score = score_entry(&entry, &terms);
         assert_eq!(score, 0.0, "expected zero score for unrelated query");
@@ -211,23 +234,28 @@ mod tests {
 
         assert_eq!(results.len(), 2, "expected 2 results");
         // The first result (highest score) should be the title match
-        assert_eq!(results[0].entry.title, "CALCULATE Function",
-            "title match should rank first, got: {}", results[0].entry.title);
+        assert_eq!(
+            results[0].entry.title, "CALCULATE Function",
+            "title match should rank first, got: {}",
+            results[0].entry.title
+        );
     }
 
     #[test]
     fn test_search_limit() {
-        let entries: Vec<ManifestEntry> = (0..5).map(|i| ManifestEntry {
-            title: format!("CALCULATE example {i}"),
-            description: "calculate things".to_string(),
-            url: format!("https://example.com/{i}"),
-            fetch_url: None,
-            source_id: "src".to_string(),
-            section: None,
-            path: None,
-            tags: vec![],
-            last_modified: None,
-        }).collect();
+        let entries: Vec<ManifestEntry> = (0..5)
+            .map(|i| ManifestEntry {
+                title: format!("CALCULATE example {i}"),
+                description: "calculate things".to_string(),
+                url: format!("https://example.com/{i}"),
+                fetch_url: None,
+                source_id: "src".to_string(),
+                section: None,
+                path: None,
+                tags: vec![],
+                last_modified: None,
+            })
+            .collect();
 
         let results = search(&entries, "calculate", 3);
         assert_eq!(results.len(), 3, "expected exactly 3 results with limit=3");

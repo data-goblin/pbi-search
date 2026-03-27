@@ -1,17 +1,18 @@
+use super::{DocsError, Source};
+use crate::cache::{load_config, Manifest, ManifestEntry};
+use crate::client::HttpClient;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
 use std::sync::Arc;
-use crate::cache::{Manifest, ManifestEntry, load_config};
-use crate::client::HttpClient;
-use super::{DocsError, Source};
 
-
-const RAW_BASE: &str = "https://raw.githubusercontent.com/TabularEditor/TabularEditorDocs/main/content";
+const RAW_BASE: &str =
+    "https://raw.githubusercontent.com/TabularEditor/TabularEditorDocs/main/content";
 const DOCS_BASE: &str = "https://docs.tabulareditor.com";
-const TREE_API: &str = "https://api.github.com/repos/TabularEditor/TabularEditorDocs/git/trees/main?recursive=1";
-const ROOT_TOC: &str = "https://raw.githubusercontent.com/TabularEditor/TabularEditorDocs/main/content/toc.yml";
-
+const TREE_API: &str =
+    "https://api.github.com/repos/TabularEditor/TabularEditorDocs/git/trees/main?recursive=1";
+const ROOT_TOC: &str =
+    "https://raw.githubusercontent.com/TabularEditor/TabularEditorDocs/main/content/toc.yml";
 
 #[derive(Deserialize)]
 struct TocEntry {
@@ -33,49 +34,73 @@ struct GitTreeItem {
     kind: String,
 }
 
-
 pub struct TeDocsSource;
 
 impl TeDocsSource {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 }
 
 impl Default for TeDocsSource {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
-
 
 #[async_trait]
 impl Source for TeDocsSource {
-    fn id(&self) -> &str { "te-docs" }
+    fn id(&self) -> &str {
+        "te-docs"
+    }
 
-    fn display_name(&self) -> &str { "Tabular Editor Docs" }
+    fn display_name(&self) -> &str {
+        "Tabular Editor Docs"
+    }
 
     async fn sync(&self, client: Arc<HttpClient>) -> Result<Manifest, DocsError> {
         let config = load_config();
         let token = config.github_token.as_deref();
 
         // Fetch root toc.yml to build section name → directory mapping
-        let root_yaml_raw = client.get_text(ROOT_TOC).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: format!("{e:#}") })?;
+        let root_yaml_raw = client
+            .get_text(ROOT_TOC)
+            .await
+            .map_err(|e| DocsError::Network {
+                source_id: self.id().into(),
+                message: format!("{e:#}"),
+            })?;
         // Strip UTF-8 BOM if present
         let root_yaml = root_yaml_raw.trim_start_matches('\u{feff}');
-        let root_entries: Vec<TocEntry> = serde_yaml::from_str(root_yaml)
-            .map_err(|e| DocsError::Parse { source_id: self.id().into(), message: e.to_string() })?;
+        let root_entries: Vec<TocEntry> =
+            serde_yaml::from_str(root_yaml).map_err(|e| DocsError::Parse {
+                source_id: self.id().into(),
+                message: e.to_string(),
+            })?;
 
         // Map directory prefix → section name (e.g. "getting-started/" → "Getting started")
-        let section_map: std::collections::HashMap<String, String> = root_entries.iter()
+        let section_map: std::collections::HashMap<String, String> = root_entries
+            .iter()
             .filter(|e| !e.href.is_empty() && e.href.ends_with('/'))
             .map(|e| (e.href.trim_end_matches('/').to_string(), e.name.clone()))
             .collect();
 
         // Fetch full repo tree recursively
-        let tree_json = client.get_text_with_token(TREE_API, token).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: format!("{e:#}") })?;
-        let tree: GitTree = serde_json::from_str(&tree_json)
-            .map_err(|e| DocsError::Parse { source_id: self.id().into(), message: e.to_string() })?;
+        let tree_json = client
+            .get_text_with_token(TREE_API, token)
+            .await
+            .map_err(|e| DocsError::Network {
+                source_id: self.id().into(),
+                message: format!("{e:#}"),
+            })?;
+        let tree: GitTree = serde_json::from_str(&tree_json).map_err(|e| DocsError::Parse {
+            source_id: self.id().into(),
+            message: e.to_string(),
+        })?;
 
-        let entries: Vec<ManifestEntry> = tree.tree.iter()
+        let entries: Vec<ManifestEntry> = tree
+            .tree
+            .iter()
             .filter(|item| {
                 item.kind == "blob"
                     && item.path.starts_with("content/")
@@ -91,7 +116,10 @@ impl Source for TeDocsSource {
                 let section = section_map.get(dir).cloned().unwrap_or_default();
                 let fetch_url = format!("{RAW_BASE}/{rel}");
                 let display_url = format!("{DOCS_BASE}/{slug}");
-                let title = slug.split('/').next_back().unwrap_or(slug)
+                let title = slug
+                    .split('/')
+                    .next_back()
+                    .unwrap_or(slug)
                     .replace('-', " ")
                     .split_whitespace()
                     .map(|w| {
@@ -110,7 +138,11 @@ impl Source for TeDocsSource {
                     url: display_url,
                     fetch_url: Some(fetch_url),
                     source_id: self.id().to_string(),
-                    section: if section.is_empty() { None } else { Some(section) },
+                    section: if section.is_empty() {
+                        None
+                    } else {
+                        Some(section)
+                    },
                     path: Some(slug.to_string()),
                     tags: vec![],
                     last_modified: None,
@@ -123,11 +155,15 @@ impl Source for TeDocsSource {
 
     async fn fetch(&self, url: &str, client: Arc<HttpClient>) -> Result<String, DocsError> {
         let fetch_url = resolve_fetch_url(url);
-        client.get_text(&fetch_url).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })
+        client
+            .get_text(&fetch_url)
+            .await
+            .map_err(|e| DocsError::Network {
+                source_id: self.id().into(),
+                message: e.to_string(),
+            })
     }
 }
-
 
 /// Convert a display URL, bare path, or GitHub blob URL to a raw GitHub URL.
 ///
@@ -155,7 +191,6 @@ fn resolve_fetch_url(url: &str) -> String {
     url.to_string()
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,23 +198,42 @@ mod tests {
     #[test]
     fn test_resolve_fetch_url_bare_path() {
         let result = resolve_fetch_url("features/creating-measures");
-        assert!(result.contains("raw.githubusercontent.com"), "expected raw GitHub URL, got: {result}");
-        assert!(result.contains("features/creating-measures.md"), "expected .md path, got: {result}");
+        assert!(
+            result.contains("raw.githubusercontent.com"),
+            "expected raw GitHub URL, got: {result}"
+        );
+        assert!(
+            result.contains("features/creating-measures.md"),
+            "expected .md path, got: {result}"
+        );
     }
 
     #[test]
     fn test_resolve_fetch_url_display_url() {
         let result = resolve_fetch_url("https://docs.tabulareditor.com/features/creating-measures");
-        assert!(result.contains("raw.githubusercontent.com"), "expected raw GitHub URL, got: {result}");
-        assert!(result.contains("features/creating-measures.md"), "expected .md path, got: {result}");
+        assert!(
+            result.contains("raw.githubusercontent.com"),
+            "expected raw GitHub URL, got: {result}"
+        );
+        assert!(
+            result.contains("features/creating-measures.md"),
+            "expected .md path, got: {result}"
+        );
     }
 
     #[test]
     fn test_resolve_fetch_url_github_blob() {
-        let input = "https://github.com/TabularEditor/TabularEditorDocs/blob/main/content/features/x.md";
+        let input =
+            "https://github.com/TabularEditor/TabularEditorDocs/blob/main/content/features/x.md";
         let result = resolve_fetch_url(input);
-        assert!(result.contains("raw.githubusercontent.com"), "expected raw URL, got: {result}");
-        assert!(!result.contains("/blob/"), "expected /blob/ removed, got: {result}");
+        assert!(
+            result.contains("raw.githubusercontent.com"),
+            "expected raw URL, got: {result}"
+        );
+        assert!(
+            !result.contains("/blob/"),
+            "expected /blob/ removed, got: {result}"
+        );
     }
 
     #[test]
