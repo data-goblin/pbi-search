@@ -8,7 +8,6 @@ use super::{DocsError, Source};
 
 
 const SITEMAP_URL: &str = "https://dax.guide/wp-sitemap-posts-post-1.xml";
-const MAX_CONCURRENT: usize = 10;
 
 
 pub struct DaxGuideSource;
@@ -31,8 +30,10 @@ impl Source for DaxGuideSource {
     async fn sync(&self, client: Arc<HttpClient>) -> Result<Manifest, DocsError> {
         let xml = client.get_text(SITEMAP_URL).await
             .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
-        let urls = parse_sitemap_urls(&xml);
-        let entries = enrich_entries(urls, &client, self.id()).await?;
+        let entries = parse_sitemap_urls(&xml)
+            .into_iter()
+            .map(|url| entry_from_url(&url, self.id()))
+            .collect();
         Ok(Manifest::new(self.id(), entries))
     }
 
@@ -58,64 +59,18 @@ fn parse_sitemap_urls(xml: &str) -> Vec<String> {
 }
 
 
-async fn enrich_entries(
-    urls: Vec<String>,
-    client: &Arc<HttpClient>,
-    source_id: &str,
-) -> Result<Vec<ManifestEntry>, DocsError> {
-    use tokio::task::JoinSet;
-
-    let mut entries = Vec::new();
-    let mut set: JoinSet<Result<ManifestEntry, DocsError>> = JoinSet::new();
-    let mut url_iter = urls.into_iter();
-
-    loop {
-        // Fill up to MAX_CONCURRENT concurrent tasks
-        while set.len() < MAX_CONCURRENT {
-            match url_iter.next() {
-                Some(url) => {
-                    let client = Arc::clone(client);
-                    let src_id = source_id.to_string();
-                    set.spawn(async move {
-                        fetch_entry(&url, &client, &src_id).await
-                    });
-                }
-                None => break,
-            }
-        }
-        if set.is_empty() { break; }
-        match set.join_next().await {
-            Some(Ok(Ok(entry))) => entries.push(entry),
-            Some(Ok(Err(_))) => {}  // skip failed entries silently
-            Some(Err(_)) => {}      // task panic, skip
-            None => break,
-        }
-    }
-    Ok(entries)
-}
-
-
-async fn fetch_entry(url: &str, client: &HttpClient, source_id: &str) -> Result<ManifestEntry, DocsError> {
+/// Build a manifest entry from a dax.guide URL without fetching the page.
+/// Function name is derived from the URL slug (e.g. /calculate/ → CALCULATE).
+fn entry_from_url(url: &str, source_id: &str) -> ManifestEntry {
     let name = url.trim_end_matches('/')
         .rsplit('/')
         .next()
         .unwrap_or("unknown")
         .to_uppercase();
 
-    let html = client.get_text(url).await
-        .map_err(|e| DocsError::Network { source_id: source_id.into(), message: e.to_string() })?;
-
-    let markdown = page_to_markdown(&html, "dax-guide");
-    let description: String = markdown.lines()
-        .find(|l| !l.starts_with('#') && !l.trim().is_empty())
-        .unwrap_or("")
-        .chars()
-        .take(300)
-        .collect();
-
-    Ok(ManifestEntry {
+    ManifestEntry {
         title: name,
-        description,
+        description: String::new(),
         url: url.to_string(),
         fetch_url: Some(url.to_string()),
         source_id: source_id.to_string(),
@@ -123,7 +78,7 @@ async fn fetch_entry(url: &str, client: &HttpClient, source_id: &str) -> Result<
         path: None,
         tags: vec!["dax".to_string(), "function".to_string()],
         last_modified: None,
-    })
+    }
 }
 
 

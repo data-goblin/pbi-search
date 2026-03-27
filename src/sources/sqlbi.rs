@@ -1,6 +1,4 @@
-use anyhow::Result;
 use async_trait::async_trait;
-use scraper::{Html, Selector};
 use std::sync::Arc;
 use crate::cache::{Manifest, ManifestEntry};
 use crate::client::HttpClient;
@@ -64,8 +62,10 @@ impl Source for SqlbiSource {
             }
         }
 
-        // Step 3: fetch metadata for each article concurrently (bounded at 8)
-        let entries = fetch_article_metadata(article_urls, &client, self.id()).await;
+        // Build manifest entries from URL slugs — no per-page fetching
+        let entries: Vec<ManifestEntry> = article_urls.into_iter()
+            .map(|url| entry_from_url(&url, self.id()))
+            .collect();
 
         Ok(Manifest::new(self.id(), entries))
     }
@@ -99,81 +99,38 @@ fn parse_locs(xml: &str) -> Vec<String> {
 }
 
 
-/// Fetch metadata for a list of article URLs with bounded concurrency (8).
-///
-/// Spawns tokio tasks up to 8 at a time and collects ManifestEntry values
-/// for all URLs that succeed. Failures are silently skipped.
-async fn fetch_article_metadata(urls: Vec<String>, client: &Arc<HttpClient>, source_id: &str) -> Vec<ManifestEntry> {
-    use tokio::task::JoinSet;
-
-    let mut set: JoinSet<Option<ManifestEntry>> = JoinSet::new();
-    let mut url_iter = urls.into_iter();
-    let mut entries = Vec::new();
-
-    loop {
-        // Fill the pool up to 8 concurrent tasks
-        while set.len() < 8 {
-            match url_iter.next() {
-                Some(url) => {
-                    let client = Arc::clone(client);
-                    let src = source_id.to_string();
-                    set.spawn(async move {
-                        fetch_single_metadata(&url, &client, &src).await.ok()
-                    });
-                }
-                None => break,
+/// Build a manifest entry from a SQLBI URL without fetching the page.
+/// Title is derived from the URL slug (e.g. /articles/understanding-dax-query-plans/ →
+/// "Understanding Dax Query Plans"). Description is left empty.
+fn entry_from_url(url: &str, source_id: &str) -> ManifestEntry {
+    let slug = url.trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .unwrap_or("article");
+    let title = slug.replace('-', " ")
+        .split_whitespace()
+        .map(|w| {
+            let mut c = w.chars();
+            match c.next() {
+                None => String::new(),
+                Some(f) => f.to_uppercase().to_string() + c.as_str(),
             }
-        }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let section = if url.contains("/whitepapers/") { "Whitepapers" } else { "Articles" };
 
-        if set.is_empty() { break; }
-
-        if let Some(Ok(Some(entry))) = set.join_next().await {
-            entries.push(entry);
-        }
-    }
-
-    entries
-}
-
-
-/// Fetch and parse title + description metadata for a single article URL.
-///
-/// Fetches the page HTML, extracts `<title>` (stripping " - SQLBI" / " | SQLBI"
-/// suffixes) and `<meta name="description">` content. Returns an error if the
-/// HTTP request fails or if the HTML cannot be parsed into a useful entry.
-async fn fetch_single_metadata(url: &str, client: &HttpClient, source_id: &str) -> Result<ManifestEntry> {
-    let html = client.get_text(url).await?;
-    let doc = Html::parse_document(&html);
-
-    let title = doc.select(&Selector::parse("title").unwrap())
-        .next()
-        .map(|el| el.text().collect::<String>())
-        .unwrap_or_default()
-        .trim()
-        .trim_end_matches(" - SQLBI")
-        .trim_end_matches(" | SQLBI")
-        .to_string();
-
-    let description: String = doc
-        .select(&Selector::parse("meta[name='description']").unwrap())
-        .next()
-        .and_then(|el| el.value().attr("content"))
-        .unwrap_or_default()
-        .chars()
-        .take(300)
-        .collect();
-
-    Ok(ManifestEntry {
+    ManifestEntry {
         title,
-        description,
+        description: String::new(),
         url: url.to_string(),
         fetch_url: Some(url.to_string()),
         source_id: source_id.to_string(),
-        section: Some("Articles".to_string()),
+        section: Some(section.to_string()),
         path: None,
         tags: vec!["dax".to_string(), "power-bi".to_string()],
         last_modified: None,
-    })
+    }
 }
 
 //endregion
