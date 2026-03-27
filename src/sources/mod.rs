@@ -2,8 +2,9 @@ use anyhow::Result;
 use async_trait::async_trait;
 use std::sync::Arc;
 use thiserror::Error;
-use crate::cache::Manifest;
+use crate::cache::{Manifest, ManifestEntry};
 use crate::client::HttpClient;
+use crate::html::extract_meta_description;
 
 pub mod te_docs;
 pub mod te_blog;
@@ -56,4 +57,39 @@ pub fn all_sources() -> Vec<Box<dyn Source>> {
 /// Finds a source by ID.
 pub fn find_source(id: &str) -> Option<Box<dyn Source>> {
     all_sources().into_iter().find(|s| s.id() == id)
+}
+
+/// Fetch `<meta name="description">` for each entry by reading only the first 8KB
+/// of each page. Runs up to 50 concurrent requests. Entries that fail are silently
+/// left with an empty description.
+pub async fn enrich_descriptions(entries: &mut [ManifestEntry], client: &Arc<HttpClient>) {
+    use tokio::task::JoinSet;
+
+    const CONCURRENCY: usize = 50;
+    const HEAD_BYTES: usize = 8192;
+
+    let mut set: JoinSet<(usize, String)> = JoinSet::new();
+    let mut idx = 0;
+
+    loop {
+        while set.len() < CONCURRENCY && idx < entries.len() {
+            let url = entries[idx].fetch_url.clone()
+                .unwrap_or_else(|| entries[idx].url.clone());
+            let client = Arc::clone(client);
+            let i = idx;
+            set.spawn(async move {
+                let desc = client.get_head_text(&url, HEAD_BYTES).await
+                    .map(|html| extract_meta_description(&html))
+                    .unwrap_or_default();
+                (i, desc)
+            });
+            idx += 1;
+        }
+        if set.is_empty() { break; }
+        if let Some(Ok((i, desc))) = set.join_next().await {
+            if !desc.is_empty() {
+                entries[i].description = desc;
+            }
+        }
+    }
 }

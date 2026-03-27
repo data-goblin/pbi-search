@@ -30,7 +30,7 @@ impl Source for DaxGuideSource {
     async fn sync(&self, client: Arc<HttpClient>) -> Result<Manifest, DocsError> {
         let xml = client.get_text(SITEMAP_URL).await
             .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
-        let entries = parse_sitemap_urls(&xml)
+        let entries: Vec<ManifestEntry> = parse_sitemap_urls(&xml)
             .into_iter()
             .map(|url| entry_from_url(&url, self.id()))
             .collect();

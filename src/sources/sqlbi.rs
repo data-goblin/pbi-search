@@ -62,7 +62,6 @@ impl Source for SqlbiSource {
             }
         }
 
-        // Build manifest entries from URL slugs — no per-page fetching
         let entries: Vec<ManifestEntry> = article_urls.into_iter()
             .map(|url| entry_from_url(&url, self.id()))
             .collect();

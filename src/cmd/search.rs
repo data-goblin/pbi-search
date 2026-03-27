@@ -54,6 +54,7 @@ pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
         if !args.quiet { eprintln!("First run — syncing sources..."); }
         crate::cmd::sync::run(crate::cli::SyncArgs {
             source: non_remote_ids.clone(),
+            descriptions: false,
         }, Arc::clone(&client))
         .await?;
     }

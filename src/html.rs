@@ -59,6 +59,18 @@ pub fn page_to_markdown(html: &str, source_id: &str) -> String {
 }
 
 
+/// Extract the `<meta name="description">` content from a partial HTML head.
+pub fn extract_meta_description(html: &str) -> String {
+    let doc = Html::parse_document(html);
+    let Ok(sel) = Selector::parse("meta[name='description']") else { return String::new() };
+    doc.select(&sel)
+        .next()
+        .and_then(|el| el.value().attr("content"))
+        .map(|s| s.chars().take(300).collect())
+        .unwrap_or_default()
+}
+
+
 /// Extract using a specific CSS selector and convert to markdown.
 ///
 /// Returns an error if `selector` is not valid CSS. Falls back to converting

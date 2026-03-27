@@ -2,10 +2,10 @@ use anyhow::Result;
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use std::sync::Arc;
 
-use crate::cache::write_manifest;
+use crate::cache::{write_manifest, read_manifest};
 use crate::cli::SyncArgs;
 use crate::client::HttpClient;
-use crate::sources::all_sources;
+use crate::sources::{all_sources, enrich_descriptions};
 
 
 pub async fn run(args: SyncArgs, client: Arc<HttpClient>) -> Result<i32> {
@@ -70,6 +70,23 @@ pub async fn run(args: SyncArgs, client: Arc<HttpClient>) -> Result<i32> {
         if let Err(e) = result {
             eprintln!("[warn] {id}: {e}");
             any_failed = true;
+        }
+    }
+
+    // Optional: fetch meta descriptions for dax-guide and sqlbi
+    if args.descriptions {
+        for source_id in &["dax-guide", "sqlbi"] {
+            if let Some(mut manifest) = read_manifest(source_id) {
+                let name = source_id.to_string();
+                eprintln!("Fetching descriptions for {name} ({} entries)...", manifest.entries.len());
+                enrich_descriptions(&mut manifest.entries, &client).await;
+                if let Err(e) = write_manifest(&manifest) {
+                    eprintln!("[warn] {name}: could not write enriched manifest: {e}");
+                    any_failed = true;
+                } else {
+                    eprintln!("+ {name} descriptions done");
+                }
+            }
         }
     }
 

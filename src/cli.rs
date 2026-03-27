@@ -126,13 +126,19 @@ EXAMPLES
 
 NOTES
   ms-learn is remote-only and cannot be synced (it is queried live on each search).
-  Syncing is idempotent — safe to run repeatedly."
+  Syncing is idempotent — safe to run repeatedly.
+  --descriptions fetches meta descriptions for dax-guide and sqlbi entries (slow: ~4min)."
 )]
 pub struct SyncArgs {
     /// Sync only this source (repeatable). Omit to sync all.
     /// Valid IDs: te-docs, dax-guide, te-blog, sqlbi, data-goblins
     #[arg(long, action = clap::ArgAction::Append, value_name = "SOURCE_ID")]
     pub source: Vec<String>,
+
+    /// Also fetch meta descriptions for dax-guide and sqlbi (improves conceptual search quality).
+    /// Slow: makes one HTTP request per entry (~850 requests total). Use once, then cached.
+    #[arg(long)]
+    pub descriptions: bool,
 }
 
 

@@ -27,6 +27,24 @@ impl HttpClient {
         Ok(self.inner.get(url).send().await?.text().await?)
     }
 
+    /// Fetch only the first `max_bytes` of a response, stopping early at `</head>`.
+    /// Used to extract `<meta name="description">` without downloading full pages.
+    pub async fn get_head_text(&self, url: &str, max_bytes: usize) -> Result<String> {
+        let mut response = self.inner.get(url).send().await?;
+        let mut body: Vec<u8> = Vec::with_capacity(max_bytes.min(8192));
+        while let Some(chunk) = response.chunk().await? {
+            body.extend_from_slice(&chunk);
+            if body.len() >= max_bytes {
+                break;
+            }
+            // Stop as soon as we've passed </head> — meta tags won't appear after this
+            if body.windows(7).any(|w| w == b"</head>") {
+                break;
+            }
+        }
+        Ok(String::from_utf8_lossy(&body).into_owned())
+    }
+
     pub async fn get_text_with_token(&self, url: &str, token: Option<&str>) -> Result<String> {
         let mut req = self.inner.get(url);
         if let Some(t) = token {
