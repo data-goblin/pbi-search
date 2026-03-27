@@ -13,6 +13,7 @@ pub const SOURCE_IDS: &[&str] = &[
 #[derive(Parser)]
 #[command(
     name = "pbi-search",
+    version,
     about = "Search and fetch Power BI / tabular modeling documentation",
     after_help = "\
 SOURCES
