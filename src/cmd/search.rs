@@ -12,9 +12,8 @@ use crate::sources::ms_learn::MsLearnSource;
 use crate::markdown::excerpt_window;
 
 
-pub async fn run(args: SearchArgs) -> Result<i32> {
+pub async fn run(args: SearchArgs, client: Arc<HttpClient>) -> Result<i32> {
     let config = load_config();
-    let client = Arc::new(HttpClient::new(config.http_timeout_secs)?);
 
     // Determine which sources to search
     let source_ids: Vec<String> = if args.source.is_empty() {
@@ -55,7 +54,7 @@ pub async fn run(args: SearchArgs) -> Result<i32> {
         if !args.quiet { eprintln!("First run — syncing sources..."); }
         crate::cmd::sync::run(crate::cli::SyncArgs {
             source: non_remote_ids.clone(),
-        })
+        }, Arc::clone(&client))
         .await?;
     }
 

@@ -88,12 +88,12 @@ impl Source for SqlbiSource {
 /// `<loc>` and `</loc>` tags. Returns only lines that match exactly that
 /// pattern; all other content (e.g. `<lastmod>`) is ignored.
 fn parse_locs(xml: &str) -> Vec<String> {
-    xml.lines()
-        .filter_map(|line| {
-            let t = line.trim();
-            t.strip_prefix("<loc>")
-                .and_then(|s| s.strip_suffix("</loc>"))
-                .map(String::from)
+    xml.split("<loc>")
+        .skip(1)
+        .filter_map(|chunk| {
+            let end = chunk.find("</loc>")?;
+            let url = chunk[..end].trim().to_string();
+            if url.is_empty() { None } else { Some(url) }
         })
         .collect()
 }

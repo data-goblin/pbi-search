@@ -7,7 +7,7 @@ use crate::cli::SourcesArgs;
 use crate::sources::all_sources;
 
 
-pub async fn run(args: SourcesArgs) -> Result<i32> {
+pub async fn run(args: SourcesArgs, _client: std::sync::Arc<crate::client::HttpClient>) -> Result<i32> {
     let config = load_config();
     let sources = all_sources();
 

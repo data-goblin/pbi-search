@@ -45,13 +45,13 @@ impl Source for DaxGuideSource {
 
 
 fn parse_sitemap_urls(xml: &str) -> Vec<String> {
-    xml.lines()
-        .filter_map(|line| {
-            // Handle both standalone `<loc>URL</loc>` lines and inline within `<url>…</url>`
-            let start = line.find("<loc>")? + "<loc>".len();
-            let end = line.find("</loc>")?;
-            if end <= start { return None; }
-            Some(line[start..end].to_string())
+    // Split on <loc> tag to handle both newline-separated and inline XML
+    xml.split("<loc>")
+        .skip(1) // first element is before any <loc>
+        .filter_map(|chunk| {
+            let end = chunk.find("</loc>")?;
+            let url = chunk[..end].trim().to_string();
+            if url.is_empty() { None } else { Some(url) }
         })
         .filter(|url| url.starts_with("https://dax.guide/") && !url.ends_with("dax.guide/"))
         .collect()

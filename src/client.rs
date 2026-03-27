@@ -12,7 +12,6 @@ impl HttpClient {
     pub fn new(timeout_secs: u64) -> Result<Self> {
         let inner = ClientBuilder::new()
             .timeout(Duration::from_secs(timeout_secs))
-            .connect_timeout(Duration::from_secs(5))
             .cookie_store(true)
             .user_agent(concat!("te-docs-cli/", env!("CARGO_PKG_VERSION")))
             .build()?;
@@ -26,6 +25,16 @@ impl HttpClient {
 
     pub async fn get_text(&self, url: &str) -> Result<String> {
         Ok(self.inner.get(url).send().await?.text().await?)
+    }
+
+    pub async fn get_text_with_token(&self, url: &str, token: Option<&str>) -> Result<String> {
+        let mut req = self.inner.get(url);
+        if let Some(t) = token {
+            req = req.header("Authorization", format!("Bearer {t}"));
+        }
+        req = req.header("Accept", "application/vnd.github+json")
+                 .header("X-GitHub-Api-Version", "2022-11-28");
+        Ok(req.send().await?.text().await?)
     }
 
     pub async fn post_json(&self, url: &str, body: &serde_json::Value) -> Result<Response> {

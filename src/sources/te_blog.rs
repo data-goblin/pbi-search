@@ -44,12 +44,12 @@ impl Source for TeBlogSource {
         let xml = client.get_text(SITEMAP_URL).await
             .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
 
-        let urls: Vec<String> = xml.lines()
-            .filter_map(|l| {
-                let t = l.trim();
-                t.strip_prefix("<loc>")
-                    .and_then(|s| s.strip_suffix("</loc>"))
-                    .map(String::from)
+        let urls: Vec<String> = xml.split("<loc>")
+            .skip(1)
+            .filter_map(|chunk| {
+                let end = chunk.find("</loc>")?;
+                let url = chunk[..end].trim().to_string();
+                if url.is_empty() { None } else { Some(url) }
             })
             .filter(|u| u.contains("/blog/") || is_blog_post_url(u))
             .collect();

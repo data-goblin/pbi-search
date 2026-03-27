@@ -58,7 +58,7 @@ pub struct Config {
 }
 
 
-fn default_http_timeout() -> u64 { 10 }
+fn default_http_timeout() -> u64 { 30 }
 
 fn default_max_results() -> usize { 10 }
 
@@ -93,8 +93,10 @@ fn manifest_path(source_id: &str) -> PathBuf {
 
 pub fn load_config() -> Config {
     let path = config_dir().join("config.json");
-    let Ok(text) = std::fs::read_to_string(&path) else { return Config::default() };
-    serde_json::from_str(&text).unwrap_or_default()
+    // Use serde_json::from_str("{}") as the fallback so that serde's field-level
+    // #[serde(default = "...")] functions are respected instead of Rust's Default (all-zeros).
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| "{}".to_string());
+    serde_json::from_str(&text).unwrap_or_else(|_| serde_json::from_str("{}").unwrap())
 }
 
 pub fn read_manifest(source_id: &str) -> Option<Manifest> {

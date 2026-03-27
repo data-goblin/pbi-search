@@ -1,17 +1,13 @@
 use anyhow::Result;
 use std::sync::Arc;
 
-use crate::cache::load_config;
 use crate::cli::FetchArgs;
 use crate::client::HttpClient;
 use crate::markdown::{extract_section, truncate_chars};
 use crate::sources::find_source;
 
 
-pub async fn run(args: FetchArgs) -> Result<i32> {
-    let config = load_config();
-    let client = Arc::new(HttpClient::new(config.http_timeout_secs)?);
-
+pub async fn run(args: FetchArgs, client: Arc<HttpClient>) -> Result<i32> {
     let (source_id, fetch_url) = detect_source_and_url(&args.url_or_path);
 
     let source = match find_source(&source_id) {

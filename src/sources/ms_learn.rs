@@ -180,31 +180,44 @@ pub fn extract_text_from_sse(body: &str) -> Result<String> {
 ///
 /// Returns `DocsError::Parse` on structural failures.
 fn parse_search_results(content: &str, source_id: &str) -> Result<Vec<ManifestEntry>, DocsError> {
-    // Try parsing as a JSON array first
-    if let Ok(arr) = serde_json::from_str::<Vec<Value>>(content) {
-        return Ok(arr.iter().filter_map(|item| {
-            let url = item["url"].as_str().or_else(|| item["Url"].as_str())?;
-            let title = item["title"].as_str()
-                .or_else(|| item["Title"].as_str())
-                .unwrap_or(url);
-            let description = item["description"].as_str()
-                .or_else(|| item["Description"].as_str())
-                .or_else(|| item["excerpt"].as_str())
-                .unwrap_or("");
-            Some(ManifestEntry {
-                title: title.to_string(),
-                description: description.to_string(),
-                url: url.to_string(),
-                fetch_url: None,
-                source_id: source_id.to_string(),
-                section: None,
-                path: None,
-                tags: vec![],
-                last_modified: None,
-            })
-        }).collect());
+    // MS Learn MCP returns {"results":[{"title","content","contentUrl"},...]}
+    if let Ok(obj) = serde_json::from_str::<Value>(content) {
+        let items = if let Some(arr) = obj["results"].as_array() {
+            arr.clone()
+        } else if obj.is_array() {
+            obj.as_array().cloned().unwrap_or_default()
+        } else {
+            vec![]
+        };
+        if !items.is_empty() {
+            return Ok(items.iter().filter_map(|item| {
+                let url = item["contentUrl"].as_str()
+                    .or_else(|| item["url"].as_str())
+                    .or_else(|| item["Url"].as_str())?;
+                let title = item["title"].as_str()
+                    .or_else(|| item["Title"].as_str())
+                    .unwrap_or(url);
+                let description = item["content"].as_str()
+                    .or_else(|| item["description"].as_str())
+                    .or_else(|| item["excerpt"].as_str())
+                    .unwrap_or("");
+                // Truncate long content to a description-sized excerpt
+                let desc: String = description.chars().take(300).collect();
+                Some(ManifestEntry {
+                    title: title.to_string(),
+                    description: desc,
+                    url: url.to_string(),
+                    fetch_url: Some(url.to_string()),
+                    source_id: source_id.to_string(),
+                    section: None,
+                    path: None,
+                    tags: vec![],
+                    last_modified: None,
+                })
+            }).collect());
+        }
     }
-    // Fallback: raw text blob (e.g. pre-formatted markdown from the MCP server)
+    // Fallback: raw text blob
     Ok(vec![ManifestEntry {
         title: "Microsoft Learn results".to_string(),
         description: content.chars().take(200).collect(),

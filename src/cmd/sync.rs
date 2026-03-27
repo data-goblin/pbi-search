@@ -2,14 +2,13 @@ use anyhow::Result;
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use std::sync::Arc;
 
-use crate::cache::{load_config, write_manifest};
+use crate::cache::write_manifest;
 use crate::cli::SyncArgs;
 use crate::client::HttpClient;
 use crate::sources::all_sources;
 
 
-pub async fn run(args: SyncArgs) -> Result<i32> {
-    let config = load_config();
+pub async fn run(args: SyncArgs, client: Arc<HttpClient>) -> Result<i32> {
     let all = all_sources();
 
     let sources: Vec<_> = if args.source.is_empty() {
@@ -27,8 +26,6 @@ pub async fn run(args: SyncArgs) -> Result<i32> {
         );
         return Ok(0);
     }
-
-    let client = Arc::new(HttpClient::new(config.http_timeout_secs)?);
     let mp = MultiProgress::new();
     let mut handles = Vec::new();
 
@@ -40,7 +37,6 @@ pub async fn run(args: SyncArgs) -> Result<i32> {
                 .unwrap(),
         );
         pb.set_message(format!("Syncing {}...", source.display_name()));
-        pb.enable_steady_tick(std::time::Duration::from_millis(100));
 
         let client = Arc::clone(&client);
         handles.push(tokio::spawn(async move {

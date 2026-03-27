@@ -2,13 +2,15 @@ use anyhow::Result;
 use async_trait::async_trait;
 use serde::Deserialize;
 use std::sync::Arc;
-use crate::cache::{Manifest, ManifestEntry};
+use crate::cache::{Manifest, ManifestEntry, load_config};
 use crate::client::HttpClient;
 use super::{DocsError, Source};
 
 
 const RAW_BASE: &str = "https://raw.githubusercontent.com/TabularEditor/TabularEditorDocs/main/content";
 const DOCS_BASE: &str = "https://docs.tabulareditor.com";
+const TREE_API: &str = "https://api.github.com/repos/TabularEditor/TabularEditorDocs/git/trees/main?recursive=1";
+const ROOT_TOC: &str = "https://raw.githubusercontent.com/TabularEditor/TabularEditorDocs/main/content/toc.yml";
 
 
 #[derive(Deserialize)]
@@ -17,6 +19,18 @@ struct TocEntry {
     name: String,
     #[serde(default)]
     href: String,
+}
+
+#[derive(Deserialize)]
+struct GitTree {
+    tree: Vec<GitTreeItem>,
+}
+
+#[derive(Deserialize)]
+struct GitTreeItem {
+    path: String,
+    #[serde(rename = "type")]
+    kind: String,
 }
 
 
@@ -38,53 +52,73 @@ impl Source for TeDocsSource {
     fn display_name(&self) -> &str { "Tabular Editor Docs" }
 
     async fn sync(&self, client: Arc<HttpClient>) -> Result<Manifest, DocsError> {
-        let root_toc_url = format!("{RAW_BASE}/toc.yml");
-        let root_yaml = client.get_text(&root_toc_url).await
-            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: e.to_string() })?;
+        let config = load_config();
+        let token = config.github_token.as_deref();
 
-        let root_entries: Vec<TocEntry> = serde_yaml::from_str(&root_yaml)
+        // Fetch root toc.yml to build section name → directory mapping
+        let root_yaml_raw = client.get_text(ROOT_TOC).await
+            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: format!("{e:#}") })?;
+        // Strip UTF-8 BOM if present
+        let root_yaml = root_yaml_raw.trim_start_matches('\u{feff}');
+        let root_entries: Vec<TocEntry> = serde_yaml::from_str(root_yaml)
             .map_err(|e| DocsError::Parse { source_id: self.id().into(), message: e.to_string() })?;
 
-        let mut all_entries = Vec::new();
+        // Map directory prefix → section name (e.g. "getting-started/" → "Getting started")
+        let section_map: std::collections::HashMap<String, String> = root_entries.iter()
+            .filter(|e| !e.href.is_empty() && e.href.ends_with('/'))
+            .map(|e| (e.href.trim_end_matches('/').to_string(), e.name.clone()))
+            .collect();
 
-        for entry in &root_entries {
-            if !entry.href.ends_with("toc.yml") { continue; }
-            let dir = entry.href.trim_end_matches("/toc.yml");
-            let section = entry.name.clone();
-            let sub_toc_url = format!("{RAW_BASE}/{}", entry.href);
+        // Fetch full repo tree recursively
+        let tree_json = client.get_text_with_token(TREE_API, token).await
+            .map_err(|e| DocsError::Network { source_id: self.id().into(), message: format!("{e:#}") })?;
+        let tree: GitTree = serde_json::from_str(&tree_json)
+            .map_err(|e| DocsError::Parse { source_id: self.id().into(), message: e.to_string() })?;
 
-            let sub_yaml = match client.get_text(&sub_toc_url).await {
-                Ok(y) => y,
-                Err(_) => continue,
-            };
+        let entries: Vec<ManifestEntry> = tree.tree.iter()
+            .filter(|item| {
+                item.kind == "blob"
+                    && item.path.starts_with("content/")
+                    && item.path.ends_with(".md")
+                    && !item.path.ends_with("toc.md")
+                    && !item.path.contains("_apiSource")
+            })
+            .map(|item| {
+                // item.path = "content/features/creating-measures.md"
+                let rel = item.path.trim_start_matches("content/"); // "features/creating-measures.md"
+                let slug = rel.trim_end_matches(".md"); // "features/creating-measures"
+                let dir = slug.split('/').next().unwrap_or(""); // "features"
+                let section = section_map.get(dir).cloned().unwrap_or_default();
+                let fetch_url = format!("{RAW_BASE}/{rel}");
+                let display_url = format!("{DOCS_BASE}/{slug}");
+                let title = slug.split('/').next_back().unwrap_or(slug)
+                    .replace('-', " ")
+                    .split_whitespace()
+                    .map(|w| {
+                        let mut c = w.chars();
+                        match c.next() {
+                            None => String::new(),
+                            Some(f) => f.to_uppercase().to_string() + c.as_str(),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
 
-            let sub_entries: Vec<TocEntry> = match serde_yaml::from_str(&sub_yaml) {
-                Ok(e) => e,
-                Err(_) => continue,
-            };
-
-            for sub in &sub_entries {
-                if sub.href.is_empty() || !sub.href.ends_with(".md") { continue; }
-                let slug = sub.href.trim_end_matches(".md");
-                let path = format!("{dir}/{slug}");
-                let fetch_url = format!("{RAW_BASE}/{dir}/{}", sub.href);
-                let display_url = format!("{DOCS_BASE}/{path}");
-
-                all_entries.push(ManifestEntry {
-                    title: sub.name.clone(),
+                ManifestEntry {
+                    title,
                     description: String::new(),
                     url: display_url,
                     fetch_url: Some(fetch_url),
                     source_id: self.id().to_string(),
-                    section: Some(section.clone()),
-                    path: Some(path),
+                    section: if section.is_empty() { None } else { Some(section) },
+                    path: Some(slug.to_string()),
                     tags: vec![],
                     last_modified: None,
-                });
-            }
-        }
+                }
+            })
+            .collect();
 
-        Ok(Manifest::new(self.id(), all_entries))
+        Ok(Manifest::new(self.id(), entries))
     }
 
     async fn fetch(&self, url: &str, client: Arc<HttpClient>) -> Result<String, DocsError> {
