@@ -6,6 +6,7 @@ mod html;
 mod markdown;
 mod scorer;
 mod sources;
+mod synonyms;
 
 use anyhow::Result;
 use clap::Parser;

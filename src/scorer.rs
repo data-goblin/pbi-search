@@ -1,4 +1,5 @@
 use crate::cache::ManifestEntry;
+use crate::synonyms::{expand_query, split_pascal_case};
 
 /// A scored search result.
 #[derive(Debug, Clone)]
@@ -33,6 +34,7 @@ pub fn tokenise(text: &str) -> Vec<String> {
 /// Scoring weights:
 /// - Exact phrase match in title: +4.0
 /// - Per-term exact title word match: +2.0
+/// - Per-term PascalCase-decomposed title match: +1.5
 /// - Per-term description word match (BM25-style, k1=5 approx): +1.0 * (matches * 5) / (len + 5)
 /// - Per-term stemmed description match (same normalisation): +0.5 * (matches * 5) / (len + 5)
 /// - Per-term tag substring match: +1.5
@@ -44,6 +46,12 @@ pub fn score_entry(entry: &ManifestEntry, query_terms: &[String]) -> f64 {
     let desc_tokens = tokenise(&entry.description);
     let title_tokens = tokenise(&entry.title);
     let desc_len = (desc_tokens.len() as f64).max(1.0);
+
+    // Decompose PascalCase tokens in title for broader matching
+    let title_pascal_parts: Vec<String> = title_tokens
+        .iter()
+        .flat_map(|t| split_pascal_case(t))
+        .collect();
 
     let stemmer = rust_stemmers::Stemmer::create(rust_stemmers::Algorithm::English);
     let desc_stems: Vec<String> = desc_tokens
@@ -64,12 +72,19 @@ pub fn score_entry(entry: &ManifestEntry, query_terms: &[String]) -> f64 {
         if title_tokens.iter().any(|t| t == term) {
             score += 2.0;
         }
-        // Description word match — BM25-style length normalisation (k1 approximation = 5)
+
+        // PascalCase-decomposed title match (e.g., "SummarizeColumns" matches "summarize")
+        if title_pascal_parts.iter().any(|t| t == term) {
+            score += 1.5;
+        }
+
+        // Description word match -- BM25-style length normalisation (k1 approximation = 5)
         let desc_matches = desc_tokens
             .iter()
             .filter(|t| t.as_str() == term.as_str())
             .count() as f64;
         score += (desc_matches * 5.0) / (desc_len + 5.0);
+
         // Stemmed description match
         let stemmed_term = stemmer.stem(term).to_string();
         let stem_matches = desc_stems
@@ -77,6 +92,7 @@ pub fn score_entry(entry: &ManifestEntry, query_terms: &[String]) -> f64 {
             .filter(|s| s.as_str() == stemmed_term.as_str())
             .count() as f64;
         score += (stem_matches * 5.0) / (desc_len + 5.0) * 0.5;
+
         // Tag match
         for tag in &entry.tags {
             if tag.to_lowercase().contains(term.as_str()) {
@@ -90,14 +106,16 @@ pub fn score_entry(entry: &ManifestEntry, query_terms: &[String]) -> f64 {
 
 /// Score all entries against query, normalise per source, return top N sorted by normalised score.
 ///
+/// Query terms are expanded with synonyms and PascalCase decomposition before scoring.
 /// Entries with score == 0.0 are excluded. Per-source normalisation divides each
 /// entry's raw score by the max raw score within that source (only when max > 0),
-/// so inter-source results are compared on a 0–1 scale per source.
+/// so inter-source results are compared on a 0-1 scale per source.
 pub fn search(entries: &[ManifestEntry], query: &str, limit: usize) -> Vec<ScoredEntry> {
-    let terms = tokenise(query);
-    if terms.is_empty() {
+    let raw_terms = tokenise(query);
+    if raw_terms.is_empty() {
         return vec![];
     }
+    let terms = expand_query(&raw_terms);
 
     let mut scored: Vec<ScoredEntry> = entries
         .iter()

@@ -6,3 +6,4 @@ pub mod html;
 pub mod markdown;
 pub mod scorer;
 pub mod sources;
+pub mod synonyms;

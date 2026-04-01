@@ -8,22 +8,22 @@ name = "pbi-search"
 path = "src/main.rs"
 
 [dependencies]
-clap = { version = "4", features = ["derive"] }
-tokio = { version = "1", features = ["full"] }
-reqwest = { version = "0.12", features = ["json", "cookies", "rustls-tls"], default-features = false }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-serde_yaml = "0.9"
-async-trait = "0.1"
-thiserror = "1"
-anyhow = "1"
-htmd = "0.1"
-scraper = "0.21"
-dirs = "5"
-chrono = { version = "0.4", features = ["serde"] }
-indicatif = "0.17"
-termcolor = "1"
-rust-stemmers = "1"
+clap = { version = "=4.6.0", features = ["derive"] }
+tokio = { version = "=1.50.0", features = ["full"] }
+reqwest = { version = "=0.12.28", features = ["json", "cookies", "rustls-tls"], default-features = false }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.149"
+serde_yaml = "=0.9.34"
+async-trait = "=0.1.89"
+thiserror = "=1.0.69"
+anyhow = "=1.0.102"
+htmd = "=0.1.6"
+scraper = "=0.21.0"
+dirs = "=5.0.1"
+chrono = { version = "=0.4.44", features = ["serde"] }
+indicatif = "=0.17.11"
+termcolor = "=1.4.1"
+rust-stemmers = "=1.2.0"
 
 [features]
 # Run with: cargo test --features live_tests
@@ -31,7 +31,7 @@ rust-stemmers = "1"
 live_tests = []
 
 [dev-dependencies]
-wiremock = "0.6"
-assert_cmd = "2"
-tempfile = "3"
-serial_test = "3"
+wiremock = "=0.6.5"
+assert_cmd = "=2.2.0"
+tempfile = "=3.27.0"
+serial_test = "=3.4.0"
